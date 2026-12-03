@@ -1,10 +1,14 @@
 // A preset's live status: what its chip and the line above the editor say.
 import { h } from "../dom.js";
 import { siteName, state } from "../state.js";
+import { SITES } from "../../shared/sites.js";
 
 export function statusFor(preset) {
     if (!preset.active) return { cls: "off", text: "Off", long: "Turned off. Switch it on in the list to show it on Discord." };
-    if (preset.kind === "site") {
+    if (preset.kind === "site" && SITES[preset.site]?.game) {
+        if (!state.bridge.activities[preset.site])
+            return { cls: "off", text: "Idle", long: `${siteName(preset)} isn't open right now. It shows up as soon as you open the client.` };
+    } else if (preset.kind === "site") {
         if (!state.bridge.browsers)
             return { cls: "error", text: "No extension", long: "Your browser's RPC Manager extension isn't connected. See below." };
         if (state.bridge.outdated)

@@ -53,15 +53,20 @@ export function renderSiteEditor(preset, entering) {
             makeDeleteButton(preset, "Remove")
         ),
         refs.statusLine,
-        extensionProblemPanel(),
+        !site?.game && extensionProblemPanel(),
         panel("activity", "What it shows",
             h("ul", { class: "shows" }, ...(site?.shows ?? []).map(line => h("li", { text: line }))),
-            h("div", { class: "field" }, h("div", { class: "hint", text: "Only while a video is actually playing. Pausing, stopping or leaving the page clears it right away, and nothing shows while you browse." }))
+            h("div", { class: "field" }, h("div", {
+                class: "hint",
+                text: site?.game
+                    ? "Only while the game's client is open. Closing it clears it right away. RPC Manager reads what the game shares on your PC for overlay apps, and never touches the game itself."
+                    : "Only while a video is actually playing. Pausing, stopping or leaving the page clears it right away, and nothing shows while you browse."
+            }))
         ),
         panel("image", liveActivity ? "Showing right now" : "Example",
             h("div", { class: "editor-preview" }, activityCard(activityView(liveActivity ?? example)))
         ),
-        panel("globe", "Reads these sites",
+        !site?.game && panel("globe", "Reads these sites",
             h("ul", { class: "sites" }, ...(site?.domains ?? []).map(domain => h("li", { text: domain })))
         )
     );

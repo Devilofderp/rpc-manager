@@ -68,8 +68,8 @@ export const newSitePreset = (site, label, fields = {}) => newPreset({
 
 const isUrl = value => /^https?:\/\/\S+$/i.test(value);
 
-// Activities from the extension are cleaned to what Discord accepts, so a
-// long title gets shortened instead of the whole update being rejected.
+// Activities from the extension (and the app's own game readers) are cleaned to what
+// Discord accepts, so a long title gets shortened instead of the whole update being rejected.
 export function sanitizeBrowserActivity(raw) {
     if (!raw || typeof raw !== "object") return null;
     const text = (value, max = 128) => {
@@ -109,6 +109,10 @@ export function sanitizeBrowserActivity(raw) {
     const start = time(raw.timestamps?.start);
     const end = time(raw.timestamps?.end);
     if (start) activity.timestamps = end > start ? { start, end } : { start };
+
+    const [size, max] = Array.isArray(raw.party?.size) ? raw.party.size : [];
+    if (activity.type === 0 && activity.state && Number.isInteger(size) && size > 0 && Number.isInteger(max) && max >= size)
+        activity.party = { size: [size, max] };
 
     return JSON.parse(JSON.stringify(activity));
 }

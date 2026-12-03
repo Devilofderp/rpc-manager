@@ -34,7 +34,7 @@ export class Presence extends EventEmitter {
     timing = new Map();     // preset id -> { activatedAt, loopStart }
     failed = new Map();     // preset id -> appId that Discord refused to connect
     presets = [];
-    siteActivities = {};    // site -> what the browser extension says is playing there
+    siteActivities = {};    // site -> what the browser extension (or the League reader) says is on there
     queue = Promise.resolve();
     queued = false;
 
@@ -63,7 +63,7 @@ export class Presence extends EventEmitter {
         }
         if (JSON.stringify(next) === JSON.stringify(this.siteActivities)) return;
         for (const site of new Set([...Object.keys(next), ...Object.keys(this.siteActivities)]))
-            if (Boolean(next[site]) !== Boolean(this.siteActivities[site])) debugLog(`browser: ${site} ${next[site] ? "started" : "stopped"}`);
+            if (Boolean(next[site]) !== Boolean(this.siteActivities[site])) debugLog(`site: ${site} ${next[site] ? "started" : "stopped"}`);
         // Paused, stopped or tab closed: drop it right away instead of waiting in
         // line behind other updates (closing the connection isn't rate limited).
         for (const preset of this.presets)

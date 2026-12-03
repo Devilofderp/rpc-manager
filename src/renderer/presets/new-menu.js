@@ -31,14 +31,17 @@ export function toggleNewMenu() {
             onClick();
         }
     }, ...content);
+    const siteItems = games => Object.entries(SITES).filter(([, site]) => Boolean(site.game) === games).map(([id, site]) => item(
+        [siteTile(id), h("span", { text: site.name }), added.has(id) && h("span", { class: "menu-note", text: "Added" })],
+        () => addSite(id),
+        added.has(id)
+    ));
     const menu = h("div", { class: "menu", role: "menu" },
         item([h("span", { class: "menu-icon" }, icon("plus")), h("span", { text: "Custom preset" })], createPreset),
         h("div", { class: "menu-heading", text: "Sites" }),
-        ...Object.entries(SITES).map(([id, site]) => item(
-            [siteTile(id), h("span", { text: site.name }), added.has(id) && h("span", { class: "menu-note", text: "Added" })],
-            () => addSite(id),
-            added.has(id)
-        ))
+        ...siteItems(false),
+        h("div", { class: "menu-heading", text: "Games" }),
+        ...siteItems(true)
     );
     document.querySelector(".sidebar-head").append(menu);
     document.addEventListener("pointerdown", onOutsideMenu, true);

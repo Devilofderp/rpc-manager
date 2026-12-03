@@ -1,6 +1,6 @@
 # RPC Manager
 
-A Windows app for your Discord status. Show custom activities, several at once, and what you're watching on YouTube, Twitch, Hulu, Prime Video, Disney+ and ReANIME.
+A Windows app for your Discord status. Show custom activities, several at once, what you're watching on YouTube, Twitch, Hulu, Prime Video, Disney+ and ReANIME, and what you're doing in League of Legends.
 
 ## Install
 
@@ -46,6 +46,19 @@ Sites need the RPC Manager browser extension. It works in Chrome, Edge, Brave an
 3. Click **Load unpacked** and choose the folder that a site's page in RPC Manager shows. Its **Open folder** button opens it.
 
 When an update changes the extension, RPC Manager and the extension's toolbar popup both ask you to click its reload arrow on that page.
+
+## League of Legends
+
+Click **New** and pick **League of Legends** under Games. It shows while the League client is open, with no extension needed.
+
+| Where you are | What it shows |
+|---|---|
+| In the client | Your game mode, whether you're in lobby, in queue or in champ select, your party size, and how long you've been in queue. The picture is your summoner icon, with your rank's emblem in the corner. |
+| In a match | Your game mode, champion, level and K/D/A, and the game clock. The picture is the splash art of the skin you're playing. |
+
+RPC Manager only reads what League shares on your PC for overlay apps. It never touches the game itself.
+
+If you use Porofessor or another app that also shows League on Discord, turn its Discord status off so you don't get two.
 
 ## Settings
 

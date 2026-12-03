@@ -1,5 +1,6 @@
-// Sites the browser extension can read. Each one you add becomes a preset in the
-// list; what it shows is fixed by the site's script in extension/content/sites/.
+// Sites the browser extension can read, and games the app reads itself (game: true).
+// Each one you add becomes a preset in the list; what a site shows is fixed by its
+// script in extension/content/sites/, and a game's by its reader in src/main/games/.
 
 export const SITES = {
     youtube: {
@@ -130,6 +131,31 @@ export const SITES = {
             assets: { large_image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587-qQTzQnEJJ3oB.jpg" },
             buttons: [{ label: "View on AniList" }],
             timestamps: { start: -600_000, end: 869_000 }
+        }
+    },
+    league: {
+        name: "League of Legends",
+        icon: "../assets/sites/league.png",
+        game: true,
+        shows: [
+            "In the client: your game mode, and In Lobby, In Queue or Champ Select",
+            "Your party size, like 2 of 5",
+            "How long you've been in queue",
+            "Picture: your summoner icon, with your rank's emblem in the corner",
+            "In a match: your game mode, champion, level and K/D/A",
+            "Picture: the splash art of the skin you're playing",
+            "The game clock"
+        ],
+        example: {
+            type: 0,
+            name: "League of Legends",
+            details: "Ranked Solo/Duo",
+            state: "Ahri · Level 14 · 7/2/9",
+            assets: {
+                large_image: "https://ddragon.leagueoflegends.com/cdn/img/champion/centered/Ahri_14.jpg",
+                large_text: "Star Guardian Ahri"
+            },
+            timestamps: { start: -1_260_000 }
         }
     }
 };

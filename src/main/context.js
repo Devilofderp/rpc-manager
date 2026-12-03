@@ -5,6 +5,7 @@ export const ctx = {
     store: null,
     presence: null,
     bridge: null,
+    league: null,
     icons: null,
     updates: null,
     quitting: false

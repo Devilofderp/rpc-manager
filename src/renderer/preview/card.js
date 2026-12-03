@@ -11,12 +11,13 @@ const linked = (text, url, cls) => url.trim() && isLink(url)
 
 // A ready-made activity (what a site is playing, or a site's example) as the preview needs it.
 export function activityView(a) {
+    const party = a.party?.size ? ` (${a.party.size[0]} of ${a.party.size[1]})` : "";
     return {
         verb: verbFor(a.type),
         name: a.name ?? "",
         details: a.details ?? "",
         detailsUrl: a.details_url ?? "",
-        state: a.state ?? "",
+        state: (a.state ?? "") + party,
         stateUrl: a.state_url ?? "",
         large: a.assets?.large_image,
         largeText: a.assets?.large_text ?? "",
