@@ -1,6 +1,6 @@
 # RPC Manager
 
-A Windows app for your Discord status. Show custom activities, several at once, what you're watching on YouTube, Twitch, Hulu, Prime Video, Disney+ and ReANIME, and what you're doing in League of Legends.
+A Windows app for your Discord status. Show custom activities, several at once, what you're watching on YouTube, Twitch, Hulu, Prime Video, Disney+ and ReANIME, and what you're doing in League of Legends and Roblox.
 
 ## Install
 
@@ -59,6 +59,19 @@ Click **New** and pick **League of Legends** under Games. It shows while the Lea
 RPC Manager only reads what League shares on your PC for overlay apps. It never touches the game itself.
 
 If you use Porofessor or another app that also shows League on Discord, turn its Discord status off so you don't get two.
+
+## Roblox
+
+Click **New** and pick **Roblox** under Games. It shows while Roblox is open, with no extension needed.
+
+| Where you are | What it shows |
+|---|---|
+| In a game | Playing the game's name, with its icon and the Roblox logo in the corner, and how long you've been in the game. Hopping to another server of the same game keeps the timer going. |
+| On the home screen | Playing Roblox, Browsing |
+
+RPC Manager only reads the log file Roblox keeps on your PC. It never touches the game itself.
+
+Discord also shows its own "Playing ROBLOX". To show only RPC Manager's, open Discord's **User Settings**, then **Registered Games**, and turn off detection for Roblox.
 
 ## Settings
 

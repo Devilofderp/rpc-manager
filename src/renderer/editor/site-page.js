@@ -46,6 +46,8 @@ export function renderSiteEditor(preset, entering) {
         ...site.example,
         timestamps: { start: now + site.example.timestamps.start, end: site.example.timestamps.end && now + site.example.timestamps.end }
     };
+    // An unknown site (an old or removed preset) has neither, so there is nothing to preview.
+    const shown = liveActivity ?? example;
 
     const inner = h("div", { class: "editor-inner" },
         h("div", { class: "editor-head" },
@@ -59,12 +61,12 @@ export function renderSiteEditor(preset, entering) {
             h("div", { class: "field" }, h("div", {
                 class: "hint",
                 text: site?.game
-                    ? "Only while the game's client is open. Closing it clears it right away. RPC Manager reads what the game shares on your PC for overlay apps, and never touches the game itself."
+                    ? "Only while the game is open. Closing it clears it right away. RPC Manager only reads from the game, and never changes anything in it."
                     : "Only while a video is actually playing. Pausing, stopping or leaving the page clears it right away, and nothing shows while you browse."
             }))
         ),
-        panel("image", liveActivity ? "Showing right now" : "Example",
-            h("div", { class: "editor-preview" }, activityCard(activityView(liveActivity ?? example)))
+        shown && panel("image", liveActivity ? "Showing right now" : "Example",
+            h("div", { class: "editor-preview" }, activityCard(activityView(shown)))
         ),
         !site?.game && panel("globe", "Reads these sites",
             h("ul", { class: "sites" }, ...(site?.domains ?? []).map(domain => h("li", { text: domain })))

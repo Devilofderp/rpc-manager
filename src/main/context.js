@@ -5,7 +5,7 @@ export const ctx = {
     store: null,
     presence: null,
     bridge: null,
-    league: null,
+    games: [],      // the app's own game readers (League, FNAF, Roblox)
     icons: null,
     updates: null,
     quitting: false

@@ -1,7 +1,7 @@
 {
   "name": "rpc-manager",
   "productName": "RPC Manager",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Custom Discord Rich Presence presets with a live preview",
   "author": "Devilofderp",
   "license": "MIT",
@@ -12,6 +12,7 @@
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test test/*.test.js",
     "icon": "node tools/make-icon.mjs",
     "shortcut": "electron tools/install-shortcut.mjs",
     "dist": "electron-builder --win",

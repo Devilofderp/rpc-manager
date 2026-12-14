@@ -5,7 +5,9 @@ import { Icons } from "./appearance/icons.js";
 import { Bridge } from "./bridge.js";
 import { ctx } from "./context.js";
 import { Presence } from "./discord/presence.js";
+import { Fnaf } from "./games/fnaf.js";
 import { League } from "./games/league.js";
+import { Roblox } from "./games/roblox.js";
 import { registerIpc } from "./ipc.js";
 import { APP_DETAILS, APP_ID, assetsDir, extensionDir, isTestCopy } from "./paths.js";
 import { registerAppScheme, serveApp } from "./protocol.js";
@@ -32,7 +34,7 @@ app.whenReady().then(() => {
     ctx.presence = new Presence();
     ctx.bridge = new Bridge(path.join(extensionDir, "manifest.json"));
     ctx.bridge.start();
-    ctx.league = new League();
+    ctx.games = [new League(), new Fnaf(), new Roblox()];
     ctx.icons = new Icons({
         assetsDir,
         cacheDir: path.join(app.getPath("userData"), "icons"),
@@ -51,7 +53,7 @@ app.whenReady().then(() => {
     ctx.icons.apply(currentTheme().accent, ctx).catch(err => console.error("icon update failed", err));
     maybeSnapshot();
     ctx.presence.start(ctx.store.presets);
-    ctx.league.start();
+    for (const game of ctx.games) game.start();
     if (app.isPackaged) ctx.updates.start();
 });
 
@@ -59,6 +61,6 @@ app.on("before-quit", () => {
     ctx.quitting = true;
     ctx.presence?.stop();
     ctx.bridge?.stop();
-    ctx.league?.stop();
+    for (const game of ctx.games) game.stop();
     ctx.store?.flush();
 });

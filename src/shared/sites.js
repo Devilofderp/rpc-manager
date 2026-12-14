@@ -157,5 +157,50 @@ export const SITES = {
             },
             timestamps: { start: -1_260_000 }
         }
+    },
+    fnaf1: {
+        name: "Five Nights at Freddy's",
+        icon: "../assets/sites/fnaf1.png",
+        game: true,
+        shows: [
+            "The night you're playing, like Night 3 or Custom Night, or In the menus",
+            "During a night: the hour and how much power you have left",
+            "When you get caught, and when you make it to 6 AM",
+            "Picture: Freddy Fazbear, with your title-screen stars on hover",
+            "How long the game has been open"
+        ],
+        example: {
+            type: 0,
+            name: "Five Nights at Freddy's",
+            details: "Night 3",
+            state: "4 AM · 37% power",
+            assets: {
+                large_image: "https://raw.githubusercontent.com/Devilofderp/rpc-manager/dev/src/assets/games/fnaf1.jpg",
+                large_text: "Five Nights at Freddy's ★☆☆"
+            },
+            timestamps: { start: -900_000 }
+        }
+    },
+    roblox: {
+        name: "Roblox",
+        icon: "../assets/sites/roblox.png",
+        game: true,
+        shows: [
+            "Playing <game>",
+            "Picture: the game's icon, with the Roblox logo in the corner",
+            "How long you've been in the game, kept through server hops",
+            "Browsing on the Roblox home screen"
+        ],
+        example: {
+            type: 0,
+            name: "Restaurant Tycoon 3",
+            assets: {
+                large_image: "https://tr.rbxcdn.com/180DAY-f5c359c175567f1dfcbf75bfe402ba43/512/512/Image/Png/noFilter",
+                large_text: "Restaurant Tycoon 3",
+                small_image: "https://cdn.discordapp.com/app-icons/363445589247131668/f2b60e350a2097289b3b0b877495e55f.png?size=256",
+                small_text: "Roblox"
+            },
+            timestamps: { start: -1_260_000 }
+        }
     }
 };

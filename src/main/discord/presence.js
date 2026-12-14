@@ -34,7 +34,7 @@ export class Presence extends EventEmitter {
     timing = new Map();     // preset id -> { activatedAt, loopStart }
     failed = new Map();     // preset id -> appId that Discord refused to connect
     presets = [];
-    siteActivities = {};    // site -> what the browser extension (or the League reader) says is on there
+    siteActivities = {};    // site -> what the browser extension (or a game reader) says is on there
     queue = Promise.resolve();
     queued = false;
 

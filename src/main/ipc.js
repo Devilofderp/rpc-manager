@@ -23,14 +23,14 @@ function announceUpdate(version) {
     }
 }
 
-// What each site is showing: the browser extension's sites, plus League, which the app reads itself.
+// What each site is showing: the browser extension's sites, plus the games the app reads itself.
 function sitesSnapshot() {
     const snapshot = ctx.bridge.snapshot();
-    return { ...snapshot, activities: { ...snapshot.activities, ...ctx.league.activities() } };
+    return { ...snapshot, activities: Object.assign({ ...snapshot.activities }, ...ctx.games.map(game => game.activities())) };
 }
 
 export function registerIpc() {
-    const { store, presence, bridge, league, icons, updates } = ctx;
+    const { store, presence, bridge, games, icons, updates } = ctx;
 
     ipcMain.handle("state:get", () => ({
         presets: store.presets,
@@ -65,7 +65,7 @@ export function registerIpc() {
         ctx.win?.webContents.send("bridge:change", snapshot);
     };
     bridge.on("change", sitesChanged);
-    league.on("change", sitesChanged);
+    for (const game of games) game.on("change", sitesChanged);
     presence.on("change", snapshot => ctx.win?.webContents.send("presence:change", snapshot));
     updates.on("ready", announceUpdate);
 }
