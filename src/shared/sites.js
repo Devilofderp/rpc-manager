@@ -111,6 +111,28 @@ export const SITES = {
             timestamps: { start: -1_260_000, end: 2_400_000 }
         }
     },
+    netflix: {
+        name: "Netflix",
+        icon: "../assets/sites/netflix.png",
+        domains: ["netflix.com"],
+        shows: [
+            "Watching <show or movie>",
+            "<episode name>",
+            "Season <number> · Episode <number>",
+            "Progress bar from Netflix's own timeline",
+            "Poster: looked up by title (TVmaze for shows, IMDb for movies), otherwise the Netflix logo",
+            "Button: Watch on Netflix"
+        ],
+        example: {
+            type: 3,
+            name: "Stranger Things",
+            details: "Chapter One: The Hellfire Club",
+            state: "Season 4 · Episode 1",
+            assets: { large_image: "https://static.tvmaze.com/uploads/images/original_untouched/595/1489169.jpg" },
+            buttons: [{ label: "Watch on Netflix" }],
+            timestamps: { start: -1_080_000, end: 4_620_000 }
+        }
+    },
     reanime: {
         name: "ReANIME",
         icon: "../assets/sites/reanime.png",

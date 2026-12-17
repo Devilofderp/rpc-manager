@@ -2,7 +2,7 @@
 import { icon } from "./dom.js";
 import { renderEditor, renderStatusLine } from "./editor/editor.js";
 import { renderList } from "./presets/list.js";
-import { toggleNewMenu } from "./presets/new-menu.js";
+import { openNewModal } from "./presets/new-modal.js";
 import { renderPreview } from "./preview/preview.js";
 import { renderTimers } from "./preview/timers.js";
 import { loadSettings, toggleSettings } from "./settings.js";
@@ -11,7 +11,7 @@ import { loadTheme } from "./theme.js";
 import { renderConnection, setUpBrandMark, setUpUpdateButton } from "./titlebar.js";
 import { SITES } from "../shared/sites.js";
 
-document.getElementById("new-preset").addEventListener("click", toggleNewMenu);
+document.getElementById("new-preset").addEventListener("click", openNewModal);
 document.getElementById("settings-button").append(icon("gear"));
 document.getElementById("settings-button").addEventListener("click", toggleSettings);
 

@@ -1,4 +1,4 @@
-// Hulu doesn't hand its artwork to the page, so posters are looked up by title:
+// Some sites (Hulu, Prime Video, Netflix) don't hand their artwork to the page, so posters are looked up by title:
 // shows on TVmaze, movies (and shows TVmaze misses) through IMDb's search suggestions.
 import { getJson } from "./lookups.js";
 

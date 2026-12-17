@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "RPC Manager Bridge",
-    "version": "0.10.0",
+    "version": "0.11.0",
     "description": "Shows what you're watching on the sites you pick on your Discord profile, through the RPC Manager app.",
     "icons": { "128": "icon.png" },
     "action": {
@@ -22,6 +22,7 @@
         "https://www.primevideo.com/*",
         "https://www.amazon.com/gp/video/*",
         "https://www.disneyplus.com/*",
+        "https://www.netflix.com/*",
         "https://reanime.to/*",
         "https://reanime.cz/*",
         "https://reanime.wtf/*",
@@ -68,6 +69,17 @@
             "run_at": "document_idle"
         },
         {
+            "matches": ["https://www.netflix.com/*"],
+            "js": ["content/sites/netflix-player.js"],
+            "world": "MAIN",
+            "run_at": "document_idle"
+        },
+        {
+            "matches": ["https://www.netflix.com/*"],
+            "js": ["content/sites/netflix.js"],
+            "run_at": "document_idle"
+        },
+        {
             "matches": [
                 "https://www.youtube.com/*",
                 "https://www.twitch.tv/*",
@@ -75,6 +87,7 @@
                 "https://www.primevideo.com/*",
                 "https://www.amazon.com/gp/video/*",
                 "https://www.disneyplus.com/*",
+                "https://www.netflix.com/*",
                 "https://reanime.to/*",
                 "https://reanime.cz/*",
                 "https://reanime.wtf/*",
