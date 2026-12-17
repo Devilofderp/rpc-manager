@@ -308,6 +308,8 @@ describe("Netflix activity", () => {
     before(async () => {
         sent = [];
         sockets = [];
+        const realFetch = globalThis.fetch;
+        globalThis.fetch = async () => ({ type: "opaque", status: 0 });
         globalThis.WebSocket = FakeSocket;
         globalThis.chrome = { runtime: { getManifest: () => ({ version: "test" }) } };
         const url = file => pathToFileURL(path.join(root, "extension", "background", file)).href;
@@ -316,7 +318,8 @@ describe("Netflix activity", () => {
             connection: await import(url("connection.js")),
             tabs: await import(url("tabs.js"))
         };
-        modules.connection.connect();
+        await modules.connection.connect();
+        globalThis.fetch = realFetch;
         sockets[0].open();
     });
 

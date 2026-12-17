@@ -2,6 +2,7 @@
 // Only browser extensions are accepted (web pages can't pretend to be one).
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
+import http from "node:http";
 import { WebSocketServer } from "ws";
 
 // RPC_MANAGER_BRIDGE_PORT lets a test copy run beside the real one.
@@ -12,8 +13,9 @@ export class Bridge extends EventEmitter {
     connections = new Map(); // socket -> { version, activities: { site: activity }, updatedAt: { site: time } }
 
     // The extension version in the folder; a browser running anything else needs a reload.
-    constructor(manifestFile) {
+    constructor(manifestFile, port = BRIDGE_PORT) {
         super();
+        this.port = port;
         try {
             this.expectedVersion = JSON.parse(fs.readFileSync(manifestFile, "utf8")).version;
         } catch {
@@ -22,9 +24,17 @@ export class Bridge extends EventEmitter {
     }
 
     start() {
+        this.httpServer = http.createServer((req, res) => {
+            if (req.url === "/health" && (req.method === "GET" || req.method === "HEAD")) {
+                res.writeHead(204, { "Cache-Control": "no-store", Connection: "close" });
+                res.end();
+                return;
+            }
+            res.writeHead(426, { "Cache-Control": "no-store", Connection: "close" });
+            res.end();
+        });
         this.server = new WebSocketServer({
-            host: "127.0.0.1",
-            port: BRIDGE_PORT,
+            server: this.httpServer,
             verifyClient: ({ origin }) => EXTENSION_ORIGIN.test(origin ?? "")
         });
         this.server.on("error", err => console.error("bridge server error", err));
@@ -37,6 +47,7 @@ export class Bridge extends EventEmitter {
                 this.emitChange();
             });
         });
+        this.httpServer.listen(this.port, "127.0.0.1");
     }
 
     receive(socket, data) {
@@ -91,6 +102,12 @@ export class Bridge extends EventEmitter {
     }
 
     stop() {
+        for (const socket of this.connections.keys()) {
+            try { socket.close(1001); } catch {}
+        }
+        this.connections.clear();
         this.server?.close();
+        this.httpServer?.closeIdleConnections?.();
+        this.httpServer?.close();
     }
 }

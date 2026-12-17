@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "RPC Manager Bridge",
-    "version": "0.11.0",
+    "version": "0.11.1",
     "description": "Shows what you're watching on the sites you pick on your Discord profile, through the RPC Manager app.",
     "icons": { "128": "icon.png" },
     "action": {
