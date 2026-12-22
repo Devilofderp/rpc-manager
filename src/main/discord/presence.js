@@ -9,6 +9,11 @@ import { RpcClient } from "./rpc-client.js";
 import { appIdOf, blockingErrors, buildActivity, BUILT_IN_APP_ID, sanitizeBrowserActivity, validate } from "../../shared/activity.js";
 
 const RETRY_MS = 5000;
+// A Discord refusal is retried now and then: it can be a passing state of Discord, and a
+// preset that never retries sits on "Starting" for good.
+const REFUSED_RETRY_MS = 60_000;
+// After a failed send (timeout, dropped pipe), try the preset again on its own.
+const SEND_RETRY_MS = 10_000;
 // Discord allows about 5 activity updates per 20 seconds per Application, and
 // holds back its reply when that's exceeded, so we pace ourselves to match.
 const RATE = { count: 5, windowMs: 20_000 };
@@ -32,11 +37,21 @@ export class Presence extends EventEmitter {
     sends = new Map();      // appId -> recent send times, for the rate limit
     applied = [];           // preset ids as Discord lists them, top first
     timing = new Map();     // preset id -> { activatedAt, loopStart }
-    failed = new Map();     // preset id -> appId that Discord refused to connect
+    failed = new Map();     // preset id -> { appId, at } that Discord refused to connect
+    connecting = new Set(); // clients still in their handshake (not in `clients` yet)
+    session = 0;            // counts Discord connections lost, so stale work can tell it is stale
     presets = [];
     siteActivities = {};    // site -> what the browser extension (or a game reader) says is on there
     queue = Promise.resolve();
     queued = false;
+
+    constructor({ clientFactory = appId => new RpcClient(appId), retryMs = RETRY_MS, refusedRetryMs = REFUSED_RETRY_MS, sendRetryMs = SEND_RETRY_MS } = {}) {
+        super();
+        this.clientFactory = clientFactory;
+        this.retryMs = retryMs;
+        this.refusedRetryMs = refusedRetryMs;
+        this.sendRetryMs = sendRetryMs;
+    }
 
     start(presets) {
         this.presets = presets;
@@ -110,7 +125,7 @@ export class Presence extends EventEmitter {
         const appId = BUILT_IN_APP_ID;
         let blocked = false;
         for (let pipe = 0; pipe < 10; pipe++) {
-            const client = new RpcClient(appId);
+            const client = this.clientFactory(appId);
             try {
                 const { user } = await client.connect(pipe);
                 const standIn = user.id === ARRPC_USER_ID;
@@ -118,6 +133,8 @@ export class Presence extends EventEmitter {
                 if (client.closed) continue;
                 this.pipe = pipe;
                 this.statusClient = client;
+                // A new Discord session: whatever it refused or dropped before may work now.
+                this.failed.clear();
                 client.onClose = () => this.lost();
                 this.status = { state: "connected", user: standIn ? null : user, via };
                 this.emitChange();
@@ -132,16 +149,25 @@ export class Presence extends EventEmitter {
         const modded = blocked ? null : await runningClient();
         this.status = { state: "offline", user: null, blocked, modded };
         this.markWaiting();
-        this.retryTimer = setTimeout(() => this.connectStatus(), RETRY_MS);
+        this.retryTimer = setTimeout(() => this.connectStatus(), this.retryMs);
     }
 
     lost() {
+        this.session++;
         for (const { client } of this.clients.values()) client.close();
         this.clients.clear();
+        // A handshake still under way belongs to the Discord that just went away: if it
+        // were left waiting, the update queue would stall behind it and never recover.
+        for (const client of this.connecting) client.close();
+        this.connecting.clear();
+        this.failed.clear();
+        clearTimeout(this.sendRetryTimer);
+        this.sendRetryTimer = null;
         this.applied = [];
         this.status = { state: "offline", user: null };
         this.markWaiting();
-        this.retryTimer = setTimeout(() => this.connectStatus(), RETRY_MS);
+        clearTimeout(this.retryTimer);
+        this.retryTimer = setTimeout(() => this.connectStatus(), this.retryMs);
     }
 
     markWaiting() {
@@ -184,9 +210,16 @@ export class Presence extends EventEmitter {
     async sync() {
         const activePresets = this.presets.filter(p => p.active);
         const desired = [];
+        // A refusal is only held for a while; after that the preset gets another try.
+        for (const [id, refused] of this.failed) if (Date.now() - refused.at >= this.refusedRetryMs) this.failed.delete(id);
         for (const preset of activePresets) {
+            const refused = this.failed.get(preset.id);
             if (blockingErrors(validate(preset)).length) this.live[preset.id] = { state: "error", error: "Fix the highlighted fields to go live." };
-            else if (this.failed.get(preset.id) === appIdOf(preset)) continue;
+            else if (refused?.appId === appIdOf(preset)) {
+                // Say why instead of leaving a stale "Starting", and come back to it.
+                this.live[preset.id] = { state: "error", error: refused.error };
+                this.scheduleRetry(refused.at + this.refusedRetryMs - Date.now() + 100);
+            }
             else if (preset.kind === "site" && !this.siteActivities[preset.site]) this.live[preset.id] = { state: "idle" };
             else desired.push(preset);
         }
@@ -242,16 +275,23 @@ export class Presence extends EventEmitter {
     // the rate limit never sends something that has changed since.
     async send(preset, action) {
         let entry = this.clients.get(preset.id);
+        const session = this.session;
         try {
             this.setLive(preset.id, "sending");
             if (!entry) {
-                const client = new RpcClient(appIdOf(preset));
+                const client = this.clientFactory(appIdOf(preset));
+                this.connecting.add(client);
                 await client.connect(this.pipe).catch(err => {
-                    // Discord refused this Application; don't retry until the ID changes.
-                    if (/Discord closed the connection/.test(err.message)) this.failed.set(preset.id, appIdOf(preset));
+                    // Discord refused this Application; hold off for a while (or until the ID changes).
+                    if (/Discord closed the connection/.test(err.message) && session === this.session)
+                        this.failed.set(preset.id, { appId: appIdOf(preset), at: Date.now(), error: friendlyError(err) });
                     client.close();
                     throw err;
-                });
+                }).finally(() => this.connecting.delete(client));
+                if (session !== this.session) {
+                    client.close();
+                    return false;
+                }
                 entry = { client, appId: appIdOf(preset), sentKey: null };
                 client.onClose = () => {
                     if (this.clients.get(preset.id) !== entry) return;
@@ -284,12 +324,28 @@ export class Presence extends EventEmitter {
             this.setLive(preset.id, "live");
             return true;
         } catch (err) {
+            // Discord went away mid-send: the reconnect starts over, so this isn't an error.
+            if (session !== this.session) return false;
             // Dropped while waiting (e.g. the video was paused): not an error.
             if (entry && this.clients.get(preset.id) !== entry) return false;
             if (entry) entry.sentKey = null;
             this.setLive(preset.id, "error", friendlyError(err));
+            // Nothing else would ever try this preset again until something changed.
+            this.scheduleRetry(this.sendRetryMs);
             return false;
         }
+    }
+
+    // Wakes the sync once, at the soonest time anyone asked for.
+    scheduleRetry(ms) {
+        const at = Date.now() + Math.max(ms, 0);
+        if (this.sendRetryTimer && this.sendRetryAt <= at) return;
+        clearTimeout(this.sendRetryTimer);
+        this.sendRetryAt = at;
+        this.sendRetryTimer = setTimeout(() => {
+            this.sendRetryTimer = null;
+            this.schedule();
+        }, at - Date.now());
     }
 
     async throttle(entry, id) {
@@ -308,7 +364,9 @@ export class Presence extends EventEmitter {
         clearTimeout(this.retryTimer);
         clearTimeout(this.wakeTimer);
         clearTimeout(this.updateTimer);
+        clearTimeout(this.sendRetryTimer);
         for (const { client } of this.clients.values()) client.close();
+        for (const client of this.connecting) client.close();
         this.statusClient?.close();
     }
 }

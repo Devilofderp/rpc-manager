@@ -5,11 +5,20 @@ import { randomUUID } from "node:crypto";
 
 const OP = { HANDSHAKE: 0, FRAME: 1, CLOSE: 2, PING: 3, PONG: 4 };
 
-const pipePath = index => `\\\\?\\pipe\\discord-ipc-${index}`;
+const defaultPipePath = index => `\\\\?\\pipe\\discord-ipc-${index}`;
+
+// Discord normally answers the handshake in well under a second. A pipe that stays silent
+// (Discord still starting, or another program holding the name) must never hang the app.
+const CONNECT_TIMEOUT_MS = 10_000;
+// Discord holds back its replies while a rate limit applies (up to about 30 seconds).
+const REQUEST_TIMEOUT_MS = 90_000;
 
 export class RpcClient {
-    constructor(clientId) {
+    constructor(clientId, { pipePath = defaultPipePath, connectTimeoutMs = CONNECT_TIMEOUT_MS, requestTimeoutMs = REQUEST_TIMEOUT_MS } = {}) {
         this.clientId = clientId;
+        this.pipePath = pipePath;
+        this.connectTimeoutMs = connectTimeoutMs;
+        this.requestTimeoutMs = requestTimeoutMs;
         this.pending = new Map();
         this.buffer = Buffer.alloc(0);
     }
@@ -17,20 +26,27 @@ export class RpcClient {
     // Resolves with the READY data ({ user, config, v }).
     connect(index) {
         return new Promise((resolve, reject) => {
-            const socket = net.createConnection(pipePath(index));
+            const socket = net.createConnection(this.pipePath(index));
             this.socket = socket;
             this.onReady = resolve;
             this.onFail = reject;
+            const timer = setTimeout(() => {
+                this.fail(new Error("Discord did not answer the handshake"));
+                socket.destroy();
+            }, this.connectTimeoutMs);
             socket.once("connect", () => this.send(OP.HANDSHAKE, { v: 1, client_id: this.clientId }));
-            socket.once("error", err => this.fail(err));
+            // Kept for the whole connection: a late error must not go unhandled.
+            socket.on("error", err => this.fail(err));
             socket.on("data", chunk => this.receive(chunk));
             socket.on("close", () => {
+                clearTimeout(timer);
                 this.closed = true;
                 this.fail(new Error("pipe closed before READY"));
                 for (const { reject } of this.pending.values()) reject(new Error("pipe closed"));
                 this.pending.clear();
                 this.onClose?.();
             });
+            this.readyTimer = timer;
         });
     }
 
@@ -66,6 +82,7 @@ export class RpcClient {
             return this.socket.destroy();
         }
         if (payload.evt === "READY" && this.onReady) {
+            clearTimeout(this.readyTimer);
             this.onReady(payload.data);
             this.onReady = this.onFail = null;
             return;
@@ -81,7 +98,14 @@ export class RpcClient {
         if (this.closed) return Promise.reject(new Error("pipe closed"));
         const nonce = randomUUID();
         return new Promise((resolve, reject) => {
-            this.pending.set(nonce, { resolve, reject });
+            const timer = setTimeout(() => {
+                this.pending.delete(nonce);
+                reject(new Error("Discord did not reply"));
+            }, this.requestTimeoutMs);
+            this.pending.set(nonce, {
+                resolve: data => { clearTimeout(timer); resolve(data); },
+                reject: err => { clearTimeout(timer); reject(err); }
+            });
             this.send(OP.FRAME, { cmd, args, nonce });
         });
     }
@@ -93,6 +117,7 @@ export class RpcClient {
 
     close() {
         this.onClose = null;
+        clearTimeout(this.readyTimer);
         this.socket?.destroy();
     }
 }
