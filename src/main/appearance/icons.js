@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { atomPng } from "./atom-icon.js";
+import { safeSend } from "../send.js";
 import { DEFAULT_THEME } from "../../shared/theme.js";
 
 function drawIco(accent) {
@@ -34,7 +35,7 @@ export class Icons {
         this.accent = accent;
         const isDefault = accent === DEFAULT_THEME.accent;
         tray?.setImage(isDefault ? path.join(this.assetsDir, "tray.png") : nativeImage.createFromBuffer(atomPng(32, accent)));
-        win?.webContents.send("icon:change", this.titleIcon(accent));
+        safeSend(win, "icon:change", this.titleIcon(accent));
 
         let ico = path.join(this.assetsDir, "atom.ico");
         if (!isDefault) {

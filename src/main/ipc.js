@@ -4,6 +4,7 @@ import path from "node:path";
 import { ctx } from "./context.js";
 import { appInfo } from "./discord/app-info.js";
 import { assetsDir, extensionDir } from "./paths.js";
+import { canSend, forwardChanges, safeSend } from "./send.js";
 import { refreshTrayMenu } from "./tray.js";
 import { applyWindowTheme, currentTheme, glassSupported, openLink } from "./window.js";
 import { normalizeTheme } from "../shared/theme.js";
@@ -13,8 +14,8 @@ import { normalizeTheme } from "../shared/theme.js";
 function announceUpdate(version) {
     const { win } = ctx;
     refreshTrayMenu();
-    win.webContents.send("update:ready", version);
-    if (!win.isVisible() && Notification.isSupported()) {
+    safeSend(win, "update:ready", version);
+    if (canSend(win) && !win.isVisible() && Notification.isSupported()) {
         new Notification({
             title: "RPC Manager update ready",
             body: "Open RPC Manager and click Restart to update.",
@@ -59,13 +60,9 @@ export function registerIpc() {
     ipcMain.handle("app:info", (_event, appId) => appInfo(String(appId)));
     ipcMain.on("link:open", (_event, url) => openLink(String(url)));
 
-    const sitesChanged = () => {
-        const snapshot = sitesSnapshot();
-        presence.setSiteActivities(snapshot.activities);
-        ctx.win?.webContents.send("bridge:change", snapshot);
-    };
-    bridge.on("change", sitesChanged);
-    for (const game of games) game.on("change", sitesChanged);
-    presence.on("change", snapshot => ctx.win?.webContents.send("presence:change", snapshot));
+    forwardChanges({ bridge, games, presence }, () => ctx.win, {
+        sitesSnapshot,
+        onSites: snapshot => presence.setSiteActivities(snapshot.activities)
+    });
     updates.on("ready", announceUpdate);
 }

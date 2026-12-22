@@ -80,6 +80,7 @@ export function createWindow() {
 }
 
 function hideToTray() {
+    if (ctx.win.isDestroyed()) return;
     ctx.win.hide();
     if (!ctx.store.prefs.trayHintShown && Notification.isSupported()) {
         new Notification({
@@ -93,6 +94,7 @@ function hideToTray() {
 
 export function showWindow() {
     const { win } = ctx;
+    if (!win || win.isDestroyed()) return;
     if (win.isMinimized()) win.restore();
     win.show();
     win.focus();

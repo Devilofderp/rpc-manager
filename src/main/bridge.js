@@ -98,11 +98,18 @@ export class Bridge extends EventEmitter {
     }
 
     emitChange() {
+        if (this.stopped) return;
         this.emit("change", this.snapshot());
     }
 
+    // Quitting closes every socket, and each close would report back as a change. By then
+    // nobody is listening: the window is going away and so is what it would be told.
     stop() {
+        this.stopped = true;
+        this.removeAllListeners("change");
         for (const socket of this.connections.keys()) {
+            socket.removeAllListeners();
+            socket.on("error", () => {});
             try { socket.close(1001); } catch {}
         }
         this.connections.clear();
