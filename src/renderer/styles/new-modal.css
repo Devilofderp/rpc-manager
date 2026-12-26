@@ -3,7 +3,7 @@
 /* Starts below the title bar: its drag area would swallow clicks on anything over it. */
 .modal-backdrop {
     position: fixed;
-    inset: 46px 0 0;
+    inset: var(--titlebar) 0 0;
     z-index: 40;
     display: grid;
     place-items: center;

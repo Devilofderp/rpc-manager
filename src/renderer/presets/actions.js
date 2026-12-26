@@ -1,25 +1,17 @@
 // Adding, copying and removing presets.
-import { refs, renderEditor } from "../editor/editor.js";
-import { renderList } from "./list.js";
-import { renderPreview } from "../preview/preview.js";
+import { refs } from "../editor/editor.js";
+import { inListOrder } from "./groups.js";
+import { select } from "./list.js";
 import { timing } from "../preview/timers.js";
 import { save, state } from "../state.js";
 import { newPreset, newSitePreset } from "../../shared/activity.js";
 import { SITES } from "../../shared/sites.js";
 
-function show(id) {
-    state.selectedId = id;
-    renderList();
-    renderEditor(true);
-    renderPreview();
-}
-
-// A new site goes to the top, so it shows above your custom presets while it plays.
 export function addSite(site) {
     const preset = newSitePreset(site, SITES[site].name);
-    state.presets.unshift(preset);
+    state.presets.push(preset);
     save(true);
-    show(preset.id);
+    select(preset.id);
 }
 
 export function createPreset() {
@@ -27,7 +19,7 @@ export function createPreset() {
     const preset = newPreset();
     state.presets.push(preset);
     save(true);
-    show(preset.id);
+    select(preset.id);
     refs.title.focus();
     refs.title.select();
 }
@@ -41,13 +33,15 @@ export function duplicatePreset(preset) {
     });
     state.presets.splice(state.presets.indexOf(preset) + 1, 0, copy);
     save(true);
-    show(copy.id);
+    select(copy.id);
 }
 
 export function deletePreset(preset) {
-    const index = state.presets.indexOf(preset);
-    state.presets.splice(index, 1);
+    const index = inListOrder(state.presets).indexOf(preset);
+    state.presets.splice(state.presets.indexOf(preset), 1);
     timing.delete(preset.id);
     save(true);
-    show(state.presets[Math.min(index, state.presets.length - 1)]?.id ?? null);
+    // Then open what takes its place in the list.
+    const left = inListOrder(state.presets);
+    select(left[Math.min(index, left.length - 1)]?.id ?? null);
 }

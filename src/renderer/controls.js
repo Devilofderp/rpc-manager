@@ -27,6 +27,22 @@ export function segmented(options, value, onChange) {
     return wrap;
 }
 
+// An on/off switch. `onClick` changes what it stands for, then setSwitch shows it.
+export function switchButton(on, onClick, title) {
+    const button = h("button", { type: "button", role: "switch", onClick });
+    setSwitch(button, on, title);
+    return button;
+}
+
+export function setSwitch(button, on, title) {
+    button.className = `switch${on ? " on" : ""}`;
+    button.setAttribute("aria-checked", String(on));
+    if (title) {
+        button.title = title;
+        button.setAttribute("aria-label", title);
+    }
+}
+
 // A labeled input bound to a preset field. `key` is also the error key from validate().
 export function field(preset, { key, label, placeholder, hint, number, get, set }) {
     const read = get ?? (() => preset[key]);

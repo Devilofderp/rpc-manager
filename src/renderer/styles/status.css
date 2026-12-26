@@ -26,6 +26,27 @@
 .chip.error { color: var(--danger); }
 .chip.off::before { background: var(--faint); }
 
+/* Small label: a slot, or how many are live */
+
+.badge {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+    height: 21px;
+    padding: 0 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: calc(6px * var(--round));
+    background: var(--surface-strong);
+    color: var(--muted);
+    font: 600 11px/1 var(--font);
+    white-space: nowrap;
+}
+
+.badge svg { width: 11px; height: 11px; }
+.badge.top { border-color: rgba(63, 207, 142, 0.35); background: rgba(63, 207, 142, 0.12); color: var(--live); }
+.badge.lowest { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-strong); }
+
 /* Switch */
 
 .switch {
@@ -54,4 +75,4 @@
 }
 
 .switch.on { background: var(--accent); }
-.switch.on::after { transform: translateX(16px); }
+.switch.on::after { background: var(--on-accent); transform: translateX(16px); }

@@ -1,7 +1,8 @@
 /* Preview: a close copy of Discord's profile activity card */
 
 .discord-card {
-    padding: 14px 16px 16px;
+    min-width: 0;
+    padding: 12px 13px 13px;
     border-radius: 12px;
     background: #232428;
     border: 1px solid rgba(255, 255, 255, 0.04);
@@ -15,42 +16,47 @@
 .discord-card.dim { opacity: 0.6; }
 
 .discord-card .heading {
-    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 21px;
+    margin-bottom: 9px;
     font-size: 12px;
     font-weight: 700;
     color: #dbdee1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
+
+.discord-card .badge svg { display: none; }
+.heading-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .discord-card .body {
     display: grid;
-    grid-template-columns: 86px minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 12px;
     align-items: center;
 }
 
 .art {
     position: relative;
-    width: 86px;
-    height: 86px;
+    width: 58px;
+    height: 58px;
 }
 
 .art .large {
-    width: 86px;
-    height: 86px;
-    border-radius: 10px;
+    width: 58px;
+    height: 58px;
+    border-radius: 8px;
     object-fit: cover;
     background: #2e3035;
 }
 
 .art .small {
     position: absolute;
-    right: -5px;
-    bottom: -5px;
-    width: 30px;
-    height: 30px;
+    right: -4px;
+    bottom: -4px;
+    width: 23px;
+    height: 23px;
     border-radius: 50%;
     object-fit: cover;
     border: 3px solid #232428;
@@ -58,28 +64,28 @@
 }
 
 .art .placeholder {
-    width: 86px;
-    height: 86px;
-    border-radius: 10px;
+    width: 58px;
+    height: 58px;
+    border-radius: 8px;
     background: #2e3035;
     display: grid;
     place-items: center;
     color: #6d6f78;
 }
 
-.art .placeholder svg { width: 30px; height: 30px; }
+.art .placeholder svg { width: 24px; height: 24px; }
 
 .lines { min-width: 0; }
 
 .lines .details {
-    font-size: 14.5px;
+    font-size: 13.5px;
     font-weight: 700;
     color: #f2f3f5;
 }
 
 .lines .state {
-    margin-top: 2px;
-    font-size: 13px;
+    margin-top: 1px;
+    font-size: 12.5px;
     color: #b5bac1;
 }
 
@@ -102,10 +108,10 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-top: 6px;
-    font-size: 13px;
+    margin-top: 3px;
+    font-size: 12.5px;
     font-weight: 600;
-    color: #3ba55c;
+    color: #45b36b;
     font-variant-numeric: tabular-nums;
 }
 
@@ -116,7 +122,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
-    margin-top: 8px;
+    margin-top: 4px;
     font-size: 12px;
     font-weight: 600;
     color: #dbdee1;
@@ -139,13 +145,13 @@
 
 .discord-buttons {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
     gap: 8px;
-    margin-top: 14px;
+    margin-top: 11px;
 }
 
 .discord-buttons button {
-    height: 34px;
+    height: 30px;
     border: none;
     border-radius: 8px;
     background: #393a41;
@@ -154,7 +160,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    padding: 0 10px;
+    padding: 0 6px;
     cursor: pointer;
     transition: background 0.15s;
 }
@@ -215,28 +221,45 @@
 
 .member .activity b { font-weight: 600; }
 
-#preview {
+.preview-scroll {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
+    padding: 0 16px 14px;
+    overflow-y: auto;
 }
 
+.preview-scroll > * { flex-shrink: 0; }
+
 .preview-label {
-    margin: 8px 0 -2px;
+    margin: 4px 0 -1px;
     font-size: 12px;
     font-weight: 600;
     color: var(--muted);
 }
 
-.preview-note {
-    font-size: 12px;
+.preview-empty {
+    margin: 0;
+    font-size: 12.5px;
     color: var(--faint);
 }
 
-.preview-off {
-    padding: 22px;
-    border-radius: 12px;
-    border: 1px dashed var(--border-strong);
-    text-align: center;
-    color: var(--faint);
+/* The order on the profile, and why */
+.display-rule {
+    margin: 8px 16px 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: calc(10px * var(--round));
+    background: var(--surface);
+    font-size: 12.5px;
+    color: var(--muted);
 }
+
+.rule-line { display: flex; align-items: center; gap: 7px; }
+.rule-line svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--accent-strong); }
+.rule-line b { margin-left: auto; font-weight: 600; color: var(--text); }
+.rule-pinned { margin-top: 4px; overflow-wrap: anywhere; }
+.rule-pinned b { font-weight: 600; color: var(--accent-strong); }
+.display-rule p { margin: 5px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--faint); }

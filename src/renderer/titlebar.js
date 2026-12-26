@@ -1,5 +1,6 @@
-// The title bar: the app icon, the Discord pill and the update button.
+// The title bar: the app icon, the extension and Discord pills, and the update button.
 import { h } from "./dom.js";
+import { groupOf } from "./presets/groups.js";
 import { state } from "./state.js";
 
 export function avatarUrl(user) {
@@ -18,7 +19,7 @@ function connectionText({ state: connection, blocked, modded, via }) {
 export function renderConnection() {
     const { status } = state.presence;
     const el = document.getElementById("connection");
-    el.className = `connection ${status.state}`;
+    el.className = `pill ${status.state}`;
     if (status.user) {
         el.replaceChildren(
             h("img", { class: "avatar", src: avatarUrl(status.user), alt: "" }),
@@ -27,6 +28,20 @@ export function renderConnection() {
     } else {
         el.replaceChildren(h("span", { class: "dot" }), h("span", { text: connectionText(status) }));
     }
+    // A long message can run out of room in a small window.
+    el.title = el.textContent;
+}
+
+// Only shown when there's a site that needs the extension.
+export function renderExtension() {
+    const el = document.getElementById("extension");
+    el.hidden = !state.presets.some(p => groupOf(p) === "media");
+    const [cls, text, title] = !state.bridge.browsers ? ["offline", "Not connected", "A site's page shows how to connect your browser"]
+        : state.bridge.outdated ? ["connecting", "Reload needed", "Your browser runs an older copy of the extension. A site's page shows how to reload it"]
+        : ["connected", "Ready", "Your browser's RPC Manager extension is connected"];
+    el.className = `pill ${cls}`;
+    el.title = title;
+    if (el.textContent !== `Extension · ${text}`) el.replaceChildren(h("span", { class: "dot" }), h("span", { text: `Extension · ${text}` }));
 }
 
 // The title-bar icon follows the accent color too.

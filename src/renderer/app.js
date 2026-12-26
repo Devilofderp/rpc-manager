@@ -1,9 +1,11 @@
 // Startup: loads what the app knows, draws the window and listens for changes.
 import { icon } from "./dom.js";
 import { renderEditor, renderStatusLine } from "./editor/editor.js";
+import { inListOrder } from "./presets/groups.js";
 import { renderList } from "./presets/list.js";
 import { openNewModal } from "./presets/new-modal.js";
-import { renderPreview } from "./preview/preview.js";
+import { setUpSearch } from "./presets/search.js";
+import { renderLiveCount, renderPreview } from "./preview/preview.js";
 import { renderTimers } from "./preview/timers.js";
 import { loadSettings, toggleSettings } from "./settings.js";
 import { selected, state } from "./state.js";
@@ -12,6 +14,7 @@ import { renderConnection, setUpBrandMark, setUpUpdateButton } from "./titlebar.
 import { SITES } from "../shared/sites.js";
 
 document.getElementById("new-preset").addEventListener("click", openNewModal);
+setUpSearch();
 document.getElementById("settings-button").append(icon("gear"));
 document.getElementById("settings-button").addEventListener("click", toggleSettings);
 
@@ -20,11 +23,12 @@ state.presets = initial.presets;
 state.presence = initial.presence;
 state.bridge = initial.bridge;
 state.extensionDir = initial.extensionDir;
+state.collapsed = new Set(initial.collapsedGroups);
 loadSettings(initial);
 loadTheme(initial.theme);
 setUpBrandMark(initial.titleIcon);
 setUpUpdateButton(initial.updateReady);
-state.selectedId = state.presets[0]?.id ?? null;
+state.selectedId = inListOrder(state.presets)[0]?.id ?? null;
 
 renderConnection();
 renderList();
@@ -32,12 +36,15 @@ renderEditor(true);
 renderPreview();
 
 window.rpc.onPresence(snapshot => {
-    const userChanged = snapshot.status.user?.id !== state.presence.status.user?.id;
+    const previous = state.presence;
+    const profileChanged = snapshot.status.user?.id !== previous.status.user?.id
+        || JSON.stringify(snapshot.since) !== JSON.stringify(previous.since);
     state.presence = snapshot;
     renderConnection();
     renderList();
     renderStatusLine();
-    if (userChanged) renderPreview();
+    if (profileChanged) renderPreview();
+    else renderLiveCount();
 });
 
 window.rpc.onBridge(snapshot => {

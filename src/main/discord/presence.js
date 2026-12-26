@@ -1,12 +1,12 @@
-// Keeps Discord showing exactly the active presets, in list order.
+// Keeps Discord showing exactly the active presets, newest on top (see profileOrder).
 //
 // Each active preset gets its own RPC connection. Discord lists the newest activity
-// first and gives it the member-list line, so presets are sent bottom to top:
-// the top preset is always sent last.
+// first and gives it the member-list line, so presets are sent bottom to top: the top
+// one is always sent last, and one pinned lowest stays under whatever starts after it.
 import { EventEmitter } from "node:events";
 import { ARRPC_USER_ID, runningClient } from "./clients.js";
 import { RpcClient } from "./rpc-client.js";
-import { appIdOf, blockingErrors, buildActivity, BUILT_IN_APP_ID, sanitizeBrowserActivity, validate } from "../../shared/activity.js";
+import { appIdOf, blockingErrors, buildActivity, BUILT_IN_APP_ID, profileOrder, sanitizeBrowserActivity, validate } from "../../shared/activity.js";
 
 const RETRY_MS = 5000;
 // A Discord refusal is retried now and then: it can be a passing state of Discord, and a
@@ -36,6 +36,7 @@ export class Presence extends EventEmitter {
     clients = new Map();    // preset id -> { client, appId, sentKey }
     sends = new Map();      // appId -> recent send times, for the rate limit
     applied = [];           // preset ids as Discord lists them, top first
+    since = new Map();      // preset id -> when it last started showing, which decides the order
     timing = new Map();     // preset id -> { activatedAt, loopStart }
     failed = new Map();     // preset id -> { appId, at } that Discord refused to connect
     connecting = new Set(); // clients still in their handshake (not in `clients` yet)
@@ -55,6 +56,7 @@ export class Presence extends EventEmitter {
 
     start(presets) {
         this.presets = presets;
+        this.trackSince();
         this.connectStatus();
     }
 
@@ -66,6 +68,8 @@ export class Presence extends EventEmitter {
             const preset = presets.find(p => p.id === id);
             if (!preset?.active || appIdOf(preset) !== entry.appId) this.drop(id);
         }
+        for (const id of [...this.since.keys()]) if (!presets.some(p => p.id === id && p.active)) this.since.delete(id);
+        this.trackSince({ forget: false });
         clearTimeout(this.updateTimer);
         this.updateTimer = setTimeout(() => this.schedule(), 500);
     }
@@ -84,7 +88,22 @@ export class Presence extends EventEmitter {
         for (const preset of this.presets)
             if (preset.kind === "site" && this.siteActivities[preset.site] && !next[preset.site]) this.drop(preset.id, { state: "idle" });
         this.siteActivities = next;
+        this.trackSince();
         this.schedule();
+    }
+
+    showable(preset) {
+        if (!preset.active || blockingErrors(validate(preset)).length) return false;
+        return preset.kind !== "site" || Boolean(this.siteActivities[preset.site]);
+    }
+
+    // Notes when each preset starts showing. While someone is typing (forget: false) a field
+    // can be wrong for a moment; that only counts as stopping once the edit settles.
+    trackSince({ forget = true } = {}) {
+        const now = Date.now();
+        const showing = this.presets.filter(p => this.showable(p)).map(p => p.id);
+        if (forget) for (const id of [...this.since.keys()]) if (!showing.includes(id)) this.since.delete(id);
+        for (const id of showing) if (!this.since.has(id)) this.since.set(id, now);
     }
 
     // Closing the connection clears the activity on Discord, and isn't rate limited.
@@ -107,7 +126,7 @@ export class Presence extends EventEmitter {
     }
 
     snapshot() {
-        return { status: this.status, live: this.live };
+        return { status: this.status, live: this.live, since: Object.fromEntries(this.since) };
     }
 
     emitChange() {
@@ -208,7 +227,8 @@ export class Presence extends EventEmitter {
     }
 
     async sync() {
-        const activePresets = this.presets.filter(p => p.active);
+        this.trackSince();
+        const activePresets = profileOrder(this.presets.filter(p => p.active), Object.fromEntries(this.since));
         const desired = [];
         // A refusal is only held for a while; after that the preset gets another try.
         for (const [id, refused] of this.failed) if (Date.now() - refused.at >= this.refusedRetryMs) this.failed.delete(id);

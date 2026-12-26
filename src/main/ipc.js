@@ -42,6 +42,7 @@ export function registerIpc() {
         titleIcon: icons.titleIcon(currentTheme().accent),
         glassSupported,
         minimizeToTray: Boolean(store.prefs.minimizeToTray),
+        collapsedGroups: store.prefs.collapsedGroups ?? [],
         updateReady: updates.ready
     }));
     ipcMain.on("theme:set", (_event, theme) => {
@@ -51,6 +52,7 @@ export function registerIpc() {
         if (currentTheme().accent !== before) icons.apply(currentTheme().accent, ctx).catch(err => console.error("icon update failed", err));
     });
     ipcMain.on("minimize-to-tray:set", (_event, on) => store.setPrefs({ minimizeToTray: Boolean(on) }));
+    ipcMain.on("groups:collapse", (_event, ids) => store.setPrefs({ collapsedGroups: ids.map(String) }));
     ipcMain.on("extension:open", () => shell.openPath(extensionDir));
     ipcMain.on("update:install", () => updates.install());
     ipcMain.on("presets:set", (_event, presets) => {

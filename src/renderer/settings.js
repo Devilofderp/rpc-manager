@@ -1,5 +1,5 @@
 // The Settings popover behind the gear button.
-import { segmented } from "./controls.js";
+import { segmented, setSwitch, switchButton } from "./controls.js";
 import { h } from "./dom.js";
 import { setTheme, theme } from "./theme.js";
 import { ACCENTS, BACKGROUNDS, CORNERS, DEFAULT_THEME, SCALES } from "../shared/theme.js";
@@ -69,16 +69,11 @@ export function renderSettings() {
     const glassRow = h("label", { class: "settings-row" }, "See-through", glassSlider, glassValue);
     glassRow.hidden = theme.background !== "glass";
 
-    const minimizeSwitch = h("button", {
-        class: `switch${minimizeToTray ? " on" : ""}`,
-        type: "button",
-        title: "Minimize to the tray",
-        onClick: () => {
-            minimizeToTray = !minimizeToTray;
-            minimizeSwitch.classList.toggle("on", minimizeToTray);
-            window.rpc.setMinimizeToTray(minimizeToTray);
-        }
-    });
+    const minimizeSwitch = switchButton(minimizeToTray, () => {
+        minimizeToTray = !minimizeToTray;
+        setSwitch(minimizeSwitch, minimizeToTray);
+        window.rpc.setMinimizeToTray(minimizeToTray);
+    }, "Minimize to the tray");
 
     existing.replaceChildren(
         h("h3", { text: "Appearance" }),

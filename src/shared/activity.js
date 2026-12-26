@@ -11,10 +11,26 @@ const STATUS_DISPLAY = { name: 0, state: 1, details: 2 };
 
 export const TIMERS = [
     { value: "none", label: "None" },
-    { value: "activated", label: "Since turned on" },
-    { value: "midnight", label: "Time of day" },
-    { value: "progress", label: "Progress bar" }
+    { value: "activated", label: "Since on" },
+    { value: "midnight", label: "Clock" },
+    { value: "progress", label: "Progress" }
 ];
+
+// Where an activity sits on the profile. Newest first is also how Discord lists them.
+export const SLOTS = [
+    { value: "auto", label: "Auto (newest)" },
+    { value: "lowest", label: "Always lowest" }
+];
+
+// The order activities show in: the one that started most recently on top, and presets
+// pinned lowest under everything else. `since` says when each one started (preset id ->
+// time); one it doesn't know yet has only just started. Ties keep the order given.
+export function profileOrder(presets, since = {}) {
+    const startOf = preset => since[preset.id] ?? Infinity;
+    const newestFirst = (a, b) => startOf(a) === startOf(b) ? 0 : startOf(b) - startOf(a);
+    const pinned = preset => preset.slot === "lowest";
+    return [...presets.filter(p => !pinned(p)).sort(newestFirst), ...presets.filter(pinned).sort(newestFirst)];
+}
 
 export const verbFor = type => TYPES.find(t => t.value === type)?.verb ?? "Playing";
 
@@ -31,6 +47,7 @@ export function newPreset(fields = {}) {
         kind: "preset",
         label: "New preset",
         active: false,
+        slot: "auto",
         appId: "",
         type: 0,
         name: "",
@@ -55,7 +72,7 @@ export function newPreset(fields = {}) {
 }
 
 // A site the browser extension reads (see sites.js). Its content comes from the
-// site; the preset only decides whether it shows and where in the order.
+// site; the preset only decides whether it shows.
 export const newSitePreset = (site, label, fields = {}) => newPreset({
     id: `site:${site}`,
     kind: "site",

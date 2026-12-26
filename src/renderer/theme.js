@@ -1,6 +1,6 @@
 // Applies the chosen look to the page. Stored by the app in presets.json under prefs.theme.
 import { renderSettings } from "./settings.js";
-import { CORNERS, DEFAULT_THEME, normalizeTheme } from "../shared/theme.js";
+import { CORNERS, DEFAULT_THEME, normalizeTheme, onAccent } from "../shared/theme.js";
 
 export let theme = DEFAULT_THEME;
 
@@ -16,6 +16,7 @@ function applyTheme() {
     const [r, g, b] = rgb(theme.accent);
     const root = document.documentElement.style;
     root.setProperty("--accent", theme.accent);
+    root.setProperty("--on-accent", onAccent(theme.accent));
     root.setProperty("--accent-strong", lighten(theme.accent, 0.3));
     root.setProperty("--accent-soft", `rgba(${r}, ${g}, ${b}, 0.14)`);
     root.setProperty("--accent-line", `rgba(${r}, ${g}, ${b}, 0.38)`);
@@ -27,11 +28,9 @@ function applyTheme() {
     const body = document.body;
     body.classList.toggle("bg-dark", theme.background === "dark");
     body.classList.toggle("bg-glass", theme.background === "glass");
-    // Custom: your color, with raised surfaces (menus, the dragged card) a touch lighter.
+    // Custom: your color, with raised surfaces (menus, pop-outs) a touch lighter.
     for (const [name, value] of Object.entries({
         "--bg": theme.backgroundColor,
-        "--ring": theme.backgroundColor,
-        "--raised": lighten(theme.backgroundColor, 0.07),
         "--popover": lighten(theme.backgroundColor, 0.045)
     })) {
         if (theme.background === "custom") body.style.setProperty(name, value);

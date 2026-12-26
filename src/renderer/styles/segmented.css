@@ -3,7 +3,7 @@
 .segmented {
     position: relative;
     display: flex;
-    padding: 3px;
+    padding: 2px;
     border-radius: calc(10px * var(--round));
     background: rgba(0, 0, 0, 0.25);
     border: 1px solid var(--border);
@@ -12,8 +12,11 @@
 .segmented button {
     position: relative;
     z-index: 1;
-    flex: 1;
-    height: 30px;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 26px;
+    padding: 0 4px;
+    white-space: nowrap;
     border: none;
     border-radius: calc(7px * var(--round));
     background: transparent;
@@ -24,16 +27,20 @@
 }
 
 .segmented button:hover { color: var(--text); }
-.segmented button.active { color: #fff; }
+.segmented button.active { color: var(--on-accent); }
 
 .segmented .thumb {
     position: absolute;
-    top: 3px;
-    bottom: 3px;
+    top: 2px;
+    bottom: 2px;
     border-radius: calc(7px * var(--round));
     background: var(--accent);
     box-shadow: 0 2px 8px var(--accent-glow);
     transition: left 0.25s var(--ease), width 0.25s var(--ease);
+}
+
+@container editor (max-width: 560px) {
+    .segmented button { padding: 0 1px; font-size: 12px; }
 }
 
 .duration {

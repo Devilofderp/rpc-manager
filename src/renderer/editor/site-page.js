@@ -1,8 +1,8 @@
 // A site's page in the editor.
-import { makeDeleteButton, mountEditor, refs } from "./editor.js";
+import { editorHead, makeDeleteButton, mountEditor, refs } from "./editor.js";
 import { panel } from "../controls.js";
 import { h, icon } from "../dom.js";
-import { siteTile } from "../presets/list.js";
+import { chip } from "../presets/status.js";
 import { activityCard, activityView } from "../preview/card.js";
 import { renderTimers } from "../preview/timers.js";
 import { siteName, state } from "../state.js";
@@ -35,6 +35,18 @@ function extensionProblemPanel() {
     );
 }
 
+// Shown at the foot of a site's page while the browser side works.
+const extensionReady = () => h("div", { class: "editor-foot ready" },
+    h("div", { class: "foot-text" },
+        chip({ cls: "live", text: "Browser extension connected" }),
+        h("span", { text: "It reconnects by itself if your browser restarts." })),
+    h("button", { class: "button small", type: "button", onClick: () => window.rpc.openExtensionFolder() }, icon("folder"), "Open extension folder"));
+
+// "Watching <show>": the parts that change stand out.
+const showsLine = line => h("li", {}, ...line.split(/(<[^>]+>)/).filter(Boolean).map(part => part.startsWith("<") ? h("b", { text: part }) : part));
+
+const facts = pairs => h("dl", { class: "facts" }, ...pairs.map(([name, value]) => h("div", {}, h("dt", { text: name }), h("dd", { text: value }))));
+
 // A site preset: what it shows is fixed by the site, so this is a description, an
 // example (or what's playing right now), and a fix-it panel if the browser side is down.
 export function renderSiteEditor(preset, entering) {
@@ -48,29 +60,45 @@ export function renderSiteEditor(preset, entering) {
     };
     // An unknown site (an old or removed preset) has neither, so there is nothing to preview.
     const shown = liveActivity ?? example;
+    const problem = !site?.game && extensionProblemPanel();
 
     const inner = h("div", { class: "editor-inner" },
-        h("div", { class: "editor-head" },
-            h("div", { class: "site-title" }, siteTile(preset.site), h("span", { text: siteName(preset) })),
-            makeDeleteButton(preset, "Remove")
-        ),
+        editorHead(preset, {
+            kind: site?.game ? "Game" : "Browser extension source",
+            title: h("div", { class: "title-static", text: siteName(preset) }),
+            buttons: [makeDeleteButton(preset, "Remove")]
+        }),
         refs.statusLine,
-        !site?.game && extensionProblemPanel(),
-        panel("activity", "What it shows",
-            h("ul", { class: "shows" }, ...(site?.shows ?? []).map(line => h("li", { text: line }))),
-            h("div", { class: "field" }, h("div", {
-                class: "hint",
-                text: site?.game
-                    ? "Only while the game is open. Closing it clears it right away. RPC Manager only reads from the game, and never changes anything in it."
-                    : "Only while a video is actually playing. Pausing, stopping or leaving the page clears it right away, and nothing shows while you browse."
-            }))
+        problem,
+        shown && panel("activity", liveActivity ? "Showing right now" : "Example",
+            h("div", { class: "now-showing" },
+                activityCard(activityView(shown)),
+                facts(site?.game ? [
+                    ["Shows", "While the game is open"],
+                    ["Clears", "Right away when you close it"],
+                    ["Slot on your profile", "Auto: newest on top"]
+                ] : [
+                    ["Shows", "Only while a video is actually playing"],
+                    ["Clears", "Right away when you pause, stop or leave the page"],
+                    ["Slot on your profile", "Auto: newest on top"]
+                ])
+            )
         ),
-        shown && panel("image", liveActivity ? "Showing right now" : "Example",
-            h("div", { class: "editor-preview" }, activityCard(activityView(shown)))
+        h("div", { class: `panels${site?.game ? "" : " two"}` },
+            panel("text", "What it shows",
+                h("ul", { class: "shows" }, ...(site?.shows ?? []).map(showsLine)),
+                h("p", {
+                    class: "panel-note",
+                    text: site?.game
+                        ? "RPC Manager only reads from the game, and never changes anything in it."
+                        : "Nothing shows while you browse."
+                })
+            ),
+            !site?.game && panel("globe", "Reads these sites",
+                h("ul", { class: "domains" }, ...(site?.domains ?? []).map(domain => h("li", { text: domain })))
+            )
         ),
-        !site?.game && panel("globe", "Reads these sites",
-            h("ul", { class: "sites" }, ...(site?.domains ?? []).map(domain => h("li", { text: domain })))
-        )
+        !site?.game && !problem && extensionReady()
     );
     mountEditor(inner, entering);
     renderTimers();

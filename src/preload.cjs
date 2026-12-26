@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("rpc", {
     setPresets: presets => ipcRenderer.send("presets:set", presets),
     setTheme: theme => ipcRenderer.send("theme:set", theme),
     setMinimizeToTray: on => ipcRenderer.send("minimize-to-tray:set", on),
+    setCollapsedGroups: ids => ipcRenderer.send("groups:collapse", ids),
     appInfo: appId => ipcRenderer.invoke("app:info", appId),
     openLink: url => ipcRenderer.send("link:open", url),
     openExtensionFolder: () => ipcRenderer.send("extension:open"),

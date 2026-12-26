@@ -58,7 +58,7 @@ export function viewFor(preset) {
     };
 }
 
-export function activityCard(view, { selected = false, dim = false, onClick } = {}) {
+export function activityCard(view, { selected = false, dim = false, badge, onClick } = {}) {
     const timer = h("div");
     trackTimer(view, timer);
     const open = url => event => {
@@ -66,7 +66,7 @@ export function activityCard(view, { selected = false, dim = false, onClick } = 
         if (isLink(url)) window.rpc.openLink(url.trim());
     };
     return h("div", { class: `discord-card${selected ? " selected" : ""}${dim ? " dim" : ""}${onClick ? " clickable" : ""}`, onClick },
-        h("div", { class: "heading", text: `${view.verb} ${view.name}` }),
+        h("div", { class: "heading" }, h("span", { class: "heading-text", text: `${view.verb} ${view.name}` }), badge),
         h("div", { class: "body" },
             h("div", { class: "art" },
                 view.large

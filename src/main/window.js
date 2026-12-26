@@ -1,5 +1,5 @@
 // The app window: its theme, and tucking it away into the tray.
-import { BrowserWindow, Notification, shell } from "electron";
+import { BrowserWindow, Notification, screen, shell } from "electron";
 import path from "node:path";
 import { setBlur } from "./appearance/blur.js";
 import { ctx } from "./context.js";
@@ -16,8 +16,8 @@ export const currentTheme = () => {
     return theme;
 };
 
-// The title bar is 46px; Windows' own buttons on the right grow with the UI size.
-const TITLE_BAR = 46;
+// The title bar is 52px (--titlebar in base.css); Windows' own buttons on the right grow with the UI size.
+const TITLE_BAR = 52;
 
 // The window's own background (behind the page) and the UI size follow the theme.
 export function applyWindowTheme(theme) {
@@ -34,9 +34,11 @@ export function openLink(url) {
 
 export function createWindow() {
     const theme = currentTheme();
+    // Room for all three columns, or as much of it as the screen has.
+    const { width, height } = screen.getPrimaryDisplay().workAreaSize;
     const win = new BrowserWindow({
-        width: 1220,
-        height: 780,
+        width: Math.min(1440, width),
+        height: Math.min(900, height),
         minWidth: 980,
         minHeight: 620,
         show: false,

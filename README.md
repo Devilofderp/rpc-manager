@@ -23,8 +23,16 @@ Click **New**, then **Custom preset**, and fill in what you want people to see. 
 - **Timer:** none, time since you turned it on, the time of day, or a progress bar of any length.
 - **Party size:** for Playing activities, like "2 of 5".
 - **Application ID:** leave it empty. Fill it in only to use your own Discord app's icon and uploaded art.
+- **Slot on your profile:** **Auto** puts it on top when it starts, until something newer does. **Always lowest** keeps it under everything else.
 
-Turn a preset on or off with its switch. Several can be on at once. Drag them into order: the top one is what people see first.
+Turn a preset on or off with its switch. Several can be on at once. The newest one is on top, and that's what people see first.
+
+## Finding your way around
+
+- The list on the left keeps games, browser sites and custom presets in their own groups. Click a group's name to close or open it.
+- The dot on each row says how it's doing: green is live on Discord, gray is waiting for something to show, red has a problem, and an empty ring is off.
+- Press **Ctrl+K** and type to jump to anything in the list. **Enter** opens it.
+- **All**, **Live** and **Off** at the top narrow the list down.
 
 ## Sites
 

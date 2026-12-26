@@ -4,6 +4,14 @@ import path from "node:path";
 import { newPreset } from "../shared/activity.js";
 
 const CUSTOM_RPC_SOURCES = ["Equicord", "Vencord"];
+const VERSION = 3;
+
+// Up to version 2 the list's order was the order on the profile, arranged by hand. Custom
+// presets kept under every site or game stay under them now that the newest goes on top.
+export function pinLowest(presets) {
+    const lastSite = presets.findLastIndex(p => p.kind === "site");
+    return presets.map((preset, i) => lastSite !== -1 && i > lastSite ? { ...preset, slot: "lowest" } : preset);
+}
 
 export class Store {
     constructor(dataDir) {
@@ -17,7 +25,8 @@ export class Store {
             const data = JSON.parse(fs.readFileSync(this.file, "utf8"));
             this.prefs = data.prefs ?? {};
             // Fill in fields added in later versions.
-            return data.presets.map(p => newPreset(p));
+            const presets = data.presets.map(p => newPreset(p));
+            return (data.version ?? 1) < 3 ? pinLowest(presets) : presets;
         } catch (err) {
             if (err.code !== "ENOENT") console.error("could not read presets", err);
             return importCustomRpc();
@@ -39,7 +48,7 @@ export class Store {
         clearTimeout(this.saveTimer);
         fs.mkdirSync(path.dirname(this.file), { recursive: true });
         const temp = `${this.file}.tmp`;
-        fs.writeFileSync(temp, JSON.stringify({ version: 2, presets: this.presets, prefs: this.prefs }, null, 2));
+        fs.writeFileSync(temp, JSON.stringify({ version: VERSION, presets: this.presets, prefs: this.prefs }, null, 2));
         fs.renameSync(temp, this.file);
     }
 }

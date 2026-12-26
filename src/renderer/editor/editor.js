@@ -2,12 +2,14 @@
 import { renderPresetForm } from "./preset-form.js";
 import { renderSiteEditor } from "./site-page.js";
 import { appFor, apps, isAppId } from "../app-info.js";
+import { setSwitch, switchButton } from "../controls.js";
 import { h, icon } from "../dom.js";
 import { createPreset, deletePreset } from "../presets/actions.js";
-import { renderList } from "../presets/list.js";
+import { renderList, thumbFor, toggle } from "../presets/list.js";
 import { chip, statusFor } from "../presets/status.js";
 import { renderPreview } from "../preview/preview.js";
-import { save, selected, state } from "../state.js";
+import { slotBadge } from "../preview/profile.js";
+import { labelOf, save, selected, state } from "../state.js";
 import { blockingErrors, validate } from "../../shared/activity.js";
 
 export let refs = {};              // elements of the current editor that update in place
@@ -18,7 +20,7 @@ export function renderEditor(entering = false) {
     refs = {};
     if (!preset) {
         editor.replaceChildren(h("div", { class: "editor-inner empty" },
-            h("p", { text: state.presets.length ? "Pick a preset on the left to edit it." : "Make your first preset to get started." }),
+            h("p", { text: state.presets.length ? "Pick a source or preset on the left to open it." : "Make your first preset to get started." }),
             !state.presets.length && h("button", { class: "button primary", type: "button", onClick: createPreset }, icon("plus"), "New preset")
         ));
         return;
@@ -46,6 +48,30 @@ export function makeDeleteButton(preset, label) {
     return button;
 }
 
+// The top of every page: the picture, what kind of thing it is, its title, the on/off switch and its buttons.
+export function editorHead(preset, { kind, title, buttons }) {
+    refs.thumb = h("div", { class: "editor-thumb" });
+    refs.toggle = switchButton(preset.active, () => toggle(preset));
+    updateThumb();
+    return h("div", { class: "editor-head" },
+        refs.thumb,
+        h("div", { class: "editor-title" }, h("div", { class: "eyebrow", text: kind }), title),
+        h("div", { class: "editor-actions" },
+            h("div", { class: "toggle-box" }, h("span", { text: "Enabled" }), refs.toggle),
+            ...buttons
+        )
+    );
+}
+
+function updateThumb() {
+    const preset = selected();
+    if (!preset || !refs.thumb) return;
+    const { key, build } = thumbFor(preset);
+    if (refs.thumbKey === key) return;
+    refs.thumbKey = key;
+    refs.thumb.replaceChildren(build());
+}
+
 export function mountEditor(inner, entering) {
     const editor = document.getElementById("editor");
     if (!entering) inner.style.animation = "none";
@@ -60,6 +86,7 @@ export function mountEditor(inner, entering) {
 
 export function updateAppHint() {
     const preset = selected();
+    updateThumb();
     if (!preset || !refs.appHint) return;
     const id = preset.appId.trim();
     const info = id ? appFor(id) : null;
@@ -86,6 +113,12 @@ function updateErrors() {
         el.classList.toggle("invalid", Boolean(message));
         el.querySelector(".error").textContent = message ?? "";
     }
+    if (!refs.footer) return;
+    const problems = blockingErrors(errors).length;
+    refs.footer.replaceChildren(
+        chip(problems ? { cls: "error", text: problems === 1 ? "1 field needs fixing" : `${problems} fields need fixing` } : { cls: "live", text: "Ready for Discord" }),
+        h("span", { text: "Changes save by themselves" })
+    );
 }
 
 export function renderStatusLine() {
@@ -94,12 +127,14 @@ export function renderStatusLine() {
     const status = statusFor(preset);
     const problems = blockingErrors(validate(preset)).length;
     const text = preset.active && problems ? "Fix the highlighted fields to go live." : status.long;
-    refs.statusLine.replaceChildren(chip(status), h("span", { class: status.cls === "error" || (preset.active && problems) ? "error-text" : "", text }));
+    refs.statusLine.replaceChildren(chip(status), h("span", { class: `status-text${status.cls === "error" || (preset.active && problems) ? " error-text" : ""}`, text }), slotBadge(preset));
+    setSwitch(refs.toggle, preset.active, `${preset.active ? "Turn off" : "Turn on"} ${labelOf(preset)}`);
 }
 
 // Called after any change in the editor.
 export function edited() {
     updateErrors();
+    updateThumb();
     renderList();
     renderStatusLine();
     renderPreview();
