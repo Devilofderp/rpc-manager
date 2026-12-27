@@ -12,6 +12,8 @@ const defaultPipePath = index => `\\\\?\\pipe\\discord-ipc-${index}`;
 const CONNECT_TIMEOUT_MS = 10_000;
 // Discord holds back its replies while a rate limit applies (up to about 30 seconds).
 const REQUEST_TIMEOUT_MS = 90_000;
+// Discord's frames are a few KB. A length beyond this means the stream is damaged.
+const MAX_FRAME_BYTES = 16 * 1024 * 1024;
 
 export class RpcClient {
     constructor(clientId, { pipePath = defaultPipePath, connectTimeoutMs = CONNECT_TIMEOUT_MS, requestTimeoutMs = REQUEST_TIMEOUT_MS } = {}) {
@@ -55,12 +57,23 @@ export class RpcClient {
         this.onReady = this.onFail = null;
     }
 
+    // False when the pipe is already gone, so nothing was sent.
     send(op, payload) {
+        if (!this.socket || this.socket.destroyed || !this.socket.writable) return false;
         const json = Buffer.from(JSON.stringify(payload));
         const header = Buffer.alloc(8);
         header.writeInt32LE(op, 0);
         header.writeInt32LE(json.length, 4);
         this.socket.write(Buffer.concat([header, json]));
+        return true;
+    }
+
+    // Where the next frame starts can't be known after a damaged one, so give up on this
+    // connection. Closing it fails whatever is waiting and lets Presence reconnect.
+    corrupt(reason) {
+        this.buffer = Buffer.alloc(0);
+        this.fail(new Error(`Discord sent a damaged message (${reason})`));
+        this.socket?.destroy();
     }
 
     receive(chunk) {
@@ -68,18 +81,29 @@ export class RpcClient {
         while (this.buffer.length >= 8) {
             const op = this.buffer.readInt32LE(0);
             const length = this.buffer.readInt32LE(4);
+            if (length < 0 || length > MAX_FRAME_BYTES) return this.corrupt(`length ${length}`);
             if (this.buffer.length < 8 + length) return;
-            const payload = JSON.parse(this.buffer.subarray(8, 8 + length).toString());
+            let payload;
+            try {
+                payload = JSON.parse(this.buffer.subarray(8, 8 + length).toString());
+            } catch {
+                return this.corrupt("not JSON");
+            }
+            if (!payload || typeof payload !== "object") return this.corrupt("not an object");
             this.buffer = this.buffer.subarray(8 + length);
             this.handle(op, payload);
         }
     }
 
     handle(op, payload) {
-        if (op === OP.PING) return this.send(OP.PONG, payload);
+        if (op === OP.PING) {
+            this.send(OP.PONG, payload);
+            return;
+        }
         if (op === OP.CLOSE) {
             this.fail(new Error(`Discord closed the connection: ${payload.code} ${payload.message}`));
-            return this.socket.destroy();
+            this.socket?.destroy();
+            return;
         }
         if (payload.evt === "READY" && this.onReady) {
             clearTimeout(this.readyTimer);
@@ -90,7 +114,7 @@ export class RpcClient {
         const request = this.pending.get(payload.nonce);
         if (!request) return;
         this.pending.delete(payload.nonce);
-        if (payload.evt === "ERROR") request.reject(new Error(`${payload.data.code}: ${payload.data.message}`));
+        if (payload.evt === "ERROR") request.reject(new Error(`${payload.data?.code}: ${payload.data?.message}`));
         else request.resolve(payload.data);
     }
 
@@ -106,7 +130,9 @@ export class RpcClient {
                 resolve: data => { clearTimeout(timer); resolve(data); },
                 reject: err => { clearTimeout(timer); reject(err); }
             });
-            this.send(OP.FRAME, { cmd, args, nonce });
+            if (this.send(OP.FRAME, { cmd, args, nonce })) return;
+            this.pending.get(nonce).reject(new Error("pipe closed"));
+            this.pending.delete(nonce);
         });
     }
 

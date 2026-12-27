@@ -5,6 +5,7 @@ import { Icons } from "./appearance/icons.js";
 import { Bridge } from "./bridge.js";
 import { ctx } from "./context.js";
 import { Presence } from "./discord/presence.js";
+import { createErrorLog } from "./error-log.js";
 import { Fnaf } from "./games/fnaf.js";
 import { League } from "./games/league.js";
 import { Roblox } from "./games/roblox.js";
@@ -18,6 +19,15 @@ import { Updates } from "./updates.js";
 import { createWindow, currentTheme, showWindow } from "./window.js";
 
 if (!app.requestSingleInstanceLock() || process.argv.includes("--quit")) app.exit(0);
+
+// Nothing should get this far, but if it does: note it in error.log and keep running.
+const logError = createErrorLog(app.getPath("userData"), app.getVersion());
+const report = (type, err) => {
+    console.error(type, err);
+    logError(type, err);
+};
+process.on("uncaughtException", err => report("uncaughtException", err));
+process.on("unhandledRejection", reason => report("unhandledRejection", reason));
 
 registerAppScheme();
 
@@ -55,6 +65,10 @@ app.whenReady().then(() => {
     ctx.presence.start(ctx.store.presets);
     for (const game of ctx.games) game.start();
     if (app.isPackaged) ctx.updates.start();
+}).catch(err => {
+    report("startup", err);
+    // Without a window the app would sit there unseen and block every later start.
+    if (!ctx.win) app.quit();
 });
 
 app.on("before-quit", () => {

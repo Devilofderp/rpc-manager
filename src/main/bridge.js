@@ -39,12 +39,17 @@ export class Bridge extends EventEmitter {
         });
         this.server.on("error", err => console.error("bridge server error", err));
         this.server.on("connection", socket => {
+            // A browser closing mid-message or sending a broken frame must not take the app down.
+            socket.on("error", err => {
+                console.error("bridge socket error", err);
+                if (this.connections.delete(socket)) this.emitChange();
+                try { socket.terminate(); } catch {}
+            });
             this.connections.set(socket, { version: null, activities: {}, updatedAt: {} });
             this.emitChange();
             socket.on("message", data => this.receive(socket, data));
             socket.on("close", () => {
-                this.connections.delete(socket);
-                this.emitChange();
+                if (this.connections.delete(socket)) this.emitChange();
             });
         });
         this.httpServer.listen(this.port, "127.0.0.1");
@@ -57,11 +62,19 @@ export class Bridge extends EventEmitter {
         } catch {
             return;
         }
+        if (!message || typeof message !== "object") return;
         const entry = this.connections.get(socket);
+        if (!entry) return;
         if (message.type === "hello") {
-            entry.version = String(message.version ?? "");
+            entry.version = typeof message.version === "string" ? message.version : "";
             // Tell the extension which version is on disk, so its popup can say when it needs a reload.
-            socket.send(JSON.stringify({ type: "welcome", expectedVersion: this.expectedVersion }));
+            if (socket.readyState === 1) {
+                try {
+                    socket.send(JSON.stringify({ type: "welcome", expectedVersion: this.expectedVersion }));
+                } catch (err) {
+                    console.error("bridge send failed", err);
+                }
+            }
         } else if (message.type === "activities" && message.activities && typeof message.activities === "object") {
             const now = Date.now();
             for (const [site, activity] of Object.entries(message.activities)) {

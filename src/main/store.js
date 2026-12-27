@@ -6,6 +6,25 @@ import { newPreset } from "../shared/activity.js";
 const CUSTOM_RPC_SOURCES = ["Equicord", "Vencord"];
 const VERSION = 3;
 
+// Antivirus and the search indexer hold a file for a moment after it changes, and Windows
+// refuses to replace it until they let go.
+const LOCKED = ["EPERM", "EBUSY", "EACCES"];
+const RETRY_DELAYS_MS = [10, 30, 60];
+
+const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+function retryWhileLocked(action) {
+    for (const delay of RETRY_DELAYS_MS) {
+        try {
+            return action();
+        } catch (err) {
+            if (!LOCKED.includes(err.code)) throw err;
+            pause(delay);
+        }
+    }
+    return action();
+}
+
 // Up to version 2 the list's order was the order on the profile, arranged by hand. Custom
 // presets kept under every site or game stay under them now that the newest goes on top.
 export function pinLowest(presets) {
@@ -22,7 +41,7 @@ export class Store {
 
     load() {
         try {
-            const data = JSON.parse(fs.readFileSync(this.file, "utf8"));
+            const data = JSON.parse(retryWhileLocked(() => fs.readFileSync(this.file, "utf8")));
             this.prefs = data.prefs ?? {};
             // Fill in fields added in later versions.
             const presets = data.presets.map(p => newPreset(p));
@@ -44,12 +63,29 @@ export class Store {
         this.flush();
     }
 
+    // Never throws: this runs from a timer and while quitting, where nothing could catch it.
+    // What couldn't be saved stays in memory and goes out with the next save, or on quit.
     flush() {
         clearTimeout(this.saveTimer);
-        fs.mkdirSync(path.dirname(this.file), { recursive: true });
         const temp = `${this.file}.tmp`;
-        fs.writeFileSync(temp, JSON.stringify({ version: VERSION, presets: this.presets, prefs: this.prefs }, null, 2));
-        fs.renameSync(temp, this.file);
+        try {
+            const payload = JSON.stringify({ version: VERSION, presets: this.presets, prefs: this.prefs }, null, 2);
+            fs.mkdirSync(path.dirname(this.file), { recursive: true });
+            // If this fails (a full disk, say) the presets.json already there is left alone.
+            retryWhileLocked(() => fs.writeFileSync(temp, payload));
+            try {
+                retryWhileLocked(() => fs.renameSync(temp, this.file));
+            } catch (err) {
+                console.error("could not replace presets, writing them directly", err);
+                // The temp file is only removed once this has worked: until then it's the good copy.
+                fs.writeFileSync(this.file, payload);
+                try { fs.unlinkSync(temp); } catch {}
+            }
+            return true;
+        } catch (err) {
+            console.error("could not save presets", err);
+            return false;
+        }
     }
 }
 
