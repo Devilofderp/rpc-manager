@@ -1,5 +1,3 @@
-// Errors nothing else caught, kept in error.log in the app's data folder
-// (%APPDATA%\RPC Manager) so there is something to look at afterwards.
 import fs from "node:fs";
 import path from "node:path";
 import { inspect } from "node:util";
@@ -16,14 +14,12 @@ function entryFor(version, type, err, maxBytes) {
     return entry.length <= limit ? entry : Buffer.concat([entry.subarray(0, limit - cut.length), cut]);
 }
 
-// The newest half of the log, starting at a whole entry.
 function newestHalf(file, maxBytes) {
     const old = fs.readFileSync(file);
     const start = old.indexOf("\n\n[", Math.max(0, old.length - Math.floor(maxBytes / 2)));
     return start === -1 ? Buffer.alloc(0) : old.subarray(start + 2);
 }
 
-// Returns log(type, err), which never throws and says whether the entry was written.
 export function createErrorLog(dataDir, version, maxBytes = MAX_BYTES) {
     const file = path.join(dataDir, "error.log");
     return (type, err) => {

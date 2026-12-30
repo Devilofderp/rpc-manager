@@ -1,10 +1,7 @@
-// Anime episode names and legal links, from AniList and Kitsu.
 import { getJson } from "./lookups.js";
 
 const KITSU = { headers: { Accept: "application/vnd.api+json" } };
 
-// AniList: the anime's page (the one button shown) and episode titles from the
-// streaming services it lists ("Episode 3 - Killing Magic").
 export async function aniList(anilistId) {
     const json = await getJson("https://graphql.anilist.co", {
         method: "POST",
@@ -25,7 +22,6 @@ export async function aniList(anilistId) {
     return { buttons, titles };
 }
 
-// Kitsu has per-episode titles for most shows; AniList's streaming titles are the fallback.
 export async function episodeTitle(anilistId, episode) {
     const mapping = await getJson(`https://kitsu.io/api/edge/mappings?filter[externalSite]=anilist/anime&filter[externalId]=${anilistId}&include=item`, KITSU).catch(() => null);
     const kitsuId = mapping?.included?.[0]?.id;
@@ -36,6 +32,5 @@ export async function episodeTitle(anilistId, episode) {
         name = attributes?.titles?.en || attributes?.canonicalTitle || "";
     }
     if (!name) name = (await aniList(anilistId).catch(() => null))?.titles[episode] ?? "";
-    // Some entries are just "Episode 3", which adds nothing.
     return /^Episode\s+\d+$/i.test(name.trim()) ? "" : name.trim();
 }

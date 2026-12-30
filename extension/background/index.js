@@ -1,14 +1,6 @@
-// The extension's background worker: wires the browser's events to the rest.
-//
-// It collects what each tab reports and sends the RPC Manager app one activity per
-// site (YouTube, ReANIME, ...) over a local WebSocket. Only the sites in manifest.json are
-// read, and only a video that is actually playing is shown: paused, stopped or just
-// browsing means nothing at all.
 import { currentActivities, update } from "./activities.js";
 import { connect, isConnected, isOutdated, reconnect, send } from "./connection.js";
 import { forgetTab, recordReport, setActiveTab, tabs } from "./tabs.js";
-
-/* Reports from the content scripts */
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message.type === "status") {
@@ -16,7 +8,6 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         reply({ connected: isConnected(), activities: currentActivities(), version, outdated: isOutdated(version) });
         return;
     }
-    // The popup's Reconnect button: a fresh connection to the app, then send everything again.
     if (message.type === "refresh") {
         reconnect();
         reply({});
@@ -25,9 +16,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (recordReport(message, sender)) update();
 });
 
-// After the extension is installed, updated or refreshed, put its page scripts back
-// into tabs that are already open, so a playing video keeps being seen without a reload.
-// (Not after a browser update: tabs reopened then already got the scripts on load.)
+// Re-inject into already-open tabs on install/update (browser_update reloads tabs on its own).
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
     if (reason !== "install" && reason !== "update") return;
     for (const script of chrome.runtime.getManifest().content_scripts ?? []) {
@@ -47,7 +36,6 @@ chrome.tabs.onRemoved.addListener(tabId => {
     update();
 });
 
-// A tab loading a new page has stopped playing whatever it had.
 chrome.tabs.onUpdated.addListener((tabId, change) => {
     if (change.status !== "loading" || !tabs.has(tabId)) return;
     forgetTab(tabId);
@@ -59,10 +47,7 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
     update();
 });
 
-/* Staying connected */
-
-// The browser puts this worker to sleep when nothing happens; the alarm wakes
-// it every 30 seconds so it reconnects to the app even when no video is open.
+// Wake the MV3 service worker periodically to reconnect even when idle.
 chrome.alarms.create("reconnect", { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(() => {
     connect();

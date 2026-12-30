@@ -1,5 +1,3 @@
-// Adds "RPC Manager" to the Start menu, opening the app straight from this folder
-// (no terminal window). Run with `npm run shortcut`; running it again updates it.
 import { app, shell } from "electron";
 import fs from "node:fs";
 import os from "node:os";

@@ -1,5 +1,3 @@
-// Reads another program's memory, for single-player games that keep what's on screen
-// nowhere else. It only opens the program with read access and never writes to it.
 import koffi from "koffi";
 
 const PROCESS_VM_READ = 0x0010;
@@ -26,13 +24,12 @@ function kernel() {
 }
 
 export class ProcessMemory {
-    // Null when the program can't be opened (gone, or running as administrator).
     static open(pid) {
         const k = kernel();
         if (!k) return null;
         const handle = k.open(PROCESS_VM_READ | PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
         if (!handle) return null;
-        // The first module listed is the program itself, and its address is where its own memory starts.
+        // EnumProcessModulesEx returns the executable itself as the first module (its base address).
         const modules = Buffer.alloc(8);
         const needed = [0];
         if (!k.modules(handle, modules, 8, needed, LIST_MODULES_ALL)) {
@@ -53,7 +50,6 @@ export class ProcessMemory {
         this.handle = 0;
     }
 
-    // Throws when the address can't be read, which ends that read cleanly.
     bytes(address, size) {
         if (!address) throw new Error("null address");
         const buffer = Buffer.alloc(size);
@@ -67,13 +63,11 @@ export class ProcessMemory {
     i16(address) { return this.bytes(address, 2).readInt16LE(0); }
     f64(address) { return this.bytes(address, 8).readDoubleLE(0); }
 
-    // A 32-bit game's pointer chain: start at an address, and before each offset follow the pointer there.
     chain(address, ...offsets) {
         for (const offset of offsets) address = this.u32(address) + offset;
         return address;
     }
 
-    // A text in UTF-16, as Windows programs keep it, up to its ending zero.
     wstring(address, max = 128) {
         const buffer = this.bytes(address, max * 2);
         let end = 0;

@@ -1,7 +1,4 @@
-// Disney+ (disneyplus.com): runs in the page's own world, because the player keeps what's
-// playing on its <disney-web-player> element, which the extension's own scripts can't see.
-// Hands that to disneyplus.js through a window message. Follows PreMiD's open-source
-// Disney+ activity (MPL-2.0).
+// Runs in MAIN world to read <disney-web-player>.mediaPlayer; selectors follow PreMiD's Disney+ activity (MPL-2.0).
 (() => {
     if (window.rpcManagerDisneyPlus) return;
     window.rpcManagerDisneyPlus = true;
@@ -16,7 +13,6 @@
             type: "rpc-manager-disneyplus",
             title: metadata.title?.text,
             subtitle: metadata.subtitle?.text,
-            // Aspect ratio -> image id, for the artwork.
             tiles: Object.fromEntries(Object.entries(tiles).map(([ratio, image]) => [ratio, image?.imageId])),
             positionMs: timeline?.playheadPositionMs,
             durationMs: timeline?.programDurationMs

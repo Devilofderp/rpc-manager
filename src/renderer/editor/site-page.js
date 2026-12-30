@@ -1,4 +1,3 @@
-// A site's page in the editor.
 import { editorHead, makeDeleteButton, mountEditor, refs } from "./editor.js";
 import { panel } from "../controls.js";
 import { h, icon } from "../dom.js";
@@ -8,7 +7,6 @@ import { renderTimers } from "../preview/timers.js";
 import { siteName, state } from "../state.js";
 import { SITES } from "../../shared/sites.js";
 
-// Only shown when the browser side isn't working: not installed or not connected, or an old copy.
 function extensionProblemPanel() {
     if (state.bridge.browsers && !state.bridge.outdated) return null;
     if (state.bridge.outdated) {
@@ -35,20 +33,16 @@ function extensionProblemPanel() {
     );
 }
 
-// Shown at the foot of a site's page while the browser side works.
 const extensionReady = () => h("div", { class: "editor-foot ready" },
     h("div", { class: "foot-text" },
         chip({ cls: "live", text: "Browser extension connected" }),
         h("span", { text: "It reconnects by itself if your browser restarts." })),
     h("button", { class: "button small", type: "button", onClick: () => window.rpc.openExtensionFolder() }, icon("folder"), "Open extension folder"));
 
-// "Watching <show>": the parts that change stand out.
 const showsLine = line => h("li", {}, ...line.split(/(<[^>]+>)/).filter(Boolean).map(part => part.startsWith("<") ? h("b", { text: part }) : part));
 
 const facts = pairs => h("dl", { class: "facts" }, ...pairs.map(([name, value]) => h("div", {}, h("dt", { text: name }), h("dd", { text: value }))));
 
-// A site preset: what it shows is fixed by the site, so this is a description, an
-// example (or what's playing right now), and a fix-it panel if the browser side is down.
 export function renderSiteEditor(preset, entering) {
     const site = SITES[preset.site];
     refs.statusLine = h("div", { class: "status-line" });
@@ -58,7 +52,6 @@ export function renderSiteEditor(preset, entering) {
         ...site.example,
         timestamps: { start: now + site.example.timestamps.start, end: site.example.timestamps.end && now + site.example.timestamps.end }
     };
-    // An unknown site (an old or removed preset) has neither, so there is nothing to preview.
     const shown = liveActivity ?? example;
     const problem = !site?.game && extensionProblemPanel();
 

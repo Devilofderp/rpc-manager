@@ -1,18 +1,14 @@
-// Local WebSocket server the browser extension connects to.
-// Only browser extensions are accepted (web pages can't pretend to be one).
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import http from "node:http";
 import { WebSocketServer } from "ws";
 
-// RPC_MANAGER_BRIDGE_PORT lets a test copy run beside the real one.
 const BRIDGE_PORT = Number(process.env.RPC_MANAGER_BRIDGE_PORT) || 47833;
 const EXTENSION_ORIGIN = /^(chrome|moz)-extension:\/\//;
 
 export class Bridge extends EventEmitter {
-    connections = new Map(); // socket -> { version, activities: { site: activity }, updatedAt: { site: time } }
+    connections = new Map();
 
-    // The extension version in the folder; a browser running anything else needs a reload.
     constructor(manifestFile, port = BRIDGE_PORT) {
         super();
         this.port = port;
@@ -67,7 +63,6 @@ export class Bridge extends EventEmitter {
         if (!entry) return;
         if (message.type === "hello") {
             entry.version = typeof message.version === "string" ? message.version : "";
-            // Tell the extension which version is on disk, so its popup can say when it needs a reload.
             if (socket.readyState === 1) {
                 try {
                     socket.send(JSON.stringify({ type: "welcome", expectedVersion: this.expectedVersion }));
@@ -88,7 +83,6 @@ export class Bridge extends EventEmitter {
         this.emitChange();
     }
 
-    // Per site, the browser that most recently started showing something wins.
     activities() {
         const best = {};
         for (const entry of this.connections.values()) {
@@ -115,8 +109,7 @@ export class Bridge extends EventEmitter {
         this.emit("change", this.snapshot());
     }
 
-    // Quitting closes every socket, and each close would report back as a change. By then
-    // nobody is listening: the window is going away and so is what it would be told.
+    // Suppress change events during shutdown while sockets close and the window tears down.
     stop() {
         this.stopped = true;
         this.removeAllListeners("change");

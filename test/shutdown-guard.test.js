@@ -11,7 +11,6 @@ import { canSend, forwardChanges, safeSend } from "../src/main/send.js";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = path.join(root, "extension", "manifest.json");
 
-// A window that behaves like Electron's after teardown: any send throws.
 function fakeWindow() {
     const win = {
         destroyed: false,
@@ -129,7 +128,6 @@ describe("Bridge shutdown", () => {
         const win = fakeWindow();
         let changes = 0;
         bridge.on("change", () => { changes++; });
-        // The pre-fix wiring: forward straight to the window, no guard of its own.
         bridge.on("change", () => win.webContents.send("bridge:change", {}));
         bridge.start();
         await new Promise(r => setTimeout(r, 50));

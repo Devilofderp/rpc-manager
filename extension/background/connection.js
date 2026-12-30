@@ -1,4 +1,3 @@
-// The connection to the RPC Manager app.
 import { currentActivities } from "./activities.js";
 
 const APP_URL = "ws://127.0.0.1:47833";
@@ -19,7 +18,7 @@ export function createConnection({
     const getWebSocket = () => WebSocketImpl ?? globalThis.WebSocket;
     let socket = null;
     let connected = false;
-    let expectedVersion = null; // the extension version the app has on disk
+    let expectedVersion = null;
     let probing = false;
     let probeController = null;
     let retryTimer = null;
@@ -40,9 +39,7 @@ export function createConnection({
         }, retryMs);
     }
 
-    // Check whether the app is listening before opening a WebSocket.
-    // A failed WebSocket handshake logs ERR_CONNECTION_REFUSED in Chromium's
-    // extension Errors panel, whereas a caught no-cors fetch stays silent.
+    // Probe with no-cors fetch first: a refused WebSocket logs an error in Chromium's extension Errors panel.
     async function isAppReachable() {
         const controller = new AbortController();
         probeController = controller;
@@ -83,7 +80,6 @@ export function createConnection({
 
         const ws = new WS(appUrl);
         socket = ws;
-        // Events from a connection that has since been replaced are ignored.
         ws.addEventListener("open", () => {
             if (socket !== ws) {
                 ws.close();
@@ -123,7 +119,6 @@ export function createConnection({
         if (old && old.readyState === getWebSocket().OPEN) old.close();
     }
 
-    // Drop the current connection and open a fresh one right away.
     function reconnect() {
         reset();
         connect();

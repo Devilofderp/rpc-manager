@@ -1,4 +1,3 @@
-// Saving runs from a timer and while quitting, so it may fail but never throw.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -11,7 +10,6 @@ const locked = code => Object.assign(new Error(`${code}: operation not permitted
 
 let dir, file, temp;
 
-// An empty data folder, away from the real app's and from any client's own presence setup.
 beforeEach(t => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "rpc-manager-store-"));
     file = path.join(dir, "presets.json");
@@ -27,7 +25,6 @@ beforeEach(t => {
 
 const saved = () => JSON.parse(fs.readFileSync(file, "utf8"));
 
-// Fails the first `times` calls, then does the real thing.
 function failing(t, method, times, code) {
     const real = fs[method];
     let calls = 0;

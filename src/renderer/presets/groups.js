@@ -1,5 +1,3 @@
-// How the list on the left is arranged: groups in a fixed order, a fixed order inside
-// each, and what's left of them after a search or a filter. Nothing here moves by itself.
 import { labelOf } from "../state.js";
 import { SITES } from "../../shared/sites.js";
 
@@ -16,15 +14,12 @@ export function groupOf(preset) {
 
 const words = text => text.toLowerCase().split(/\s+/).filter(Boolean);
 
-// Every word typed has to be in the source's name, the name it shows, its site or its group.
 export function matches(preset, query) {
     const group = GROUPS.find(g => g.id === groupOf(preset)).label;
     const text = [labelOf(preset), preset.name, ...(SITES[preset.site]?.domains ?? []), group].join(" ").toLowerCase();
     return words(query).every(word => text.includes(word));
 }
 
-// Sites and games go by name; custom presets stay in the order they were made.
-// A search looks through everything, whatever the filter is on.
 export function groupPresets(presets, { query = "", filter = "all", isLive = () => false } = {}) {
     const searching = words(query).length > 0;
     const keep = preset => {
@@ -42,7 +37,6 @@ export function groupPresets(presets, { query = "", filter = "all", isLive = () 
 
 export const inListOrder = (presets, options) => groupPresets(presets, options).flatMap(group => group.presets);
 
-// What Enter jumps to: a name that starts with what's typed, then one with a word that does, then the first.
 export function bestMatch(results, query) {
     const typed = words(query).join(" ");
     const starts = preset => labelOf(preset).toLowerCase().startsWith(typed);

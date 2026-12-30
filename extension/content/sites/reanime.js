@@ -1,14 +1,9 @@
-// Re:ANIME (reanime.to / reanime.cz / reanime.wtf): describes the episode on a watch page.
-// Other pages (home, search, an anime's page) report nothing, and the site's
-// own name never appears. The background only shows it while the video plays.
-// The page selectors follow PreMiD's open-source ReAnime activity (MPL-2.0).
-// Each content script gets its own scope: they share one global space per page.
+// Page selectors follow PreMiD's ReAnime activity (MPL-2.0).
 (() => {
     const clean = text => (text ?? "").replace(/\s+/g, " ").trim();
     const meta = selector => clean(document.querySelector(selector)?.content);
     const params = () => new URLSearchParams(location.search);
 
-    // Paths may carry a language prefix such as /it/watch/...
     const isWatchPage = () => location.pathname.replace(/^\/[a-z]{2}(?=\/)/, "").startsWith("/watch/");
 
     function animeTitle() {
@@ -17,14 +12,11 @@
             || clean(document.title).replace(/\s*-\s*Episode\s+\d+.*$/i, "").replace(/\s*\|\s*Re:ANIME$/i, "");
     }
 
-    // The show's cover (from AniList); no fallback to the site's logo.
     function poster() {
         const image = meta('meta[property="og:image"]') || meta('meta[name="twitter:image"]');
         return /^https:\/\/.+\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(image) ? image : null;
     }
 
-    // The highlighted episode card reads like "5. The Journey's End", or "5. Episode 5"
-    // when the episode has no name of its own.
     function episode() {
         const card = clean(document.querySelector("a.episode-playing .line-clamp-1")?.textContent);
         const match = card.match(/^(\d+)\.\s*(.*)$/);
@@ -34,17 +26,14 @@
         return { number, name };
     }
 
-    // Watching <show> / <episode name> / Episode 5 · SUB
     function describe() {
         const title = animeTitle();
         if (!title) return null;
         const { number, name } = episode();
         const lang = (params().get("lang") ?? "").toUpperCase();
         const image = poster();
-        // The poster's file name carries the show's AniList ID (".../bx154587-...").
         const anilistId = image?.match(/\/cover\/\w+\/b?x?(\d+)-/)?.[1];
-        // No links back to the site: the background adds the AniList page and
-        // looks up the episode name from these IDs.
+        // Omit site links intentionally; background adds the AniList button from anilistId.
         return {
             site: "reanime",
             name: title,

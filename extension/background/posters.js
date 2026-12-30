@@ -1,5 +1,3 @@
-// Some sites (Hulu, Prime Video, Netflix) don't hand their artwork to the page, so posters are looked up by title:
-// shows on TVmaze, movies (and shows TVmaze misses) through IMDb's search suggestions.
 import { getJson } from "./lookups.js";
 
 const https = url => /^https:\/\//.test(url ?? "") ? url : "";
@@ -9,7 +7,6 @@ async function tvmazePoster(title) {
     return https(json?.image?.original ?? json?.image?.medium);
 }
 
-// IMDb's search box feed (unofficial, no key): v3.sg.media-imdb.com/suggestion/<first letter>/<query>.json
 async function imdbPoster(title, kind) {
     const query = title.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim().replace(/\s+/g, "_");
     if (!query) return "";

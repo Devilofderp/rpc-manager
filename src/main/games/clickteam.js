@@ -1,12 +1,9 @@
-// Reads a running Clickteam Fusion 2.5 game (the engine the Five Nights at Freddy's games are
-// made in): which frame (screen) it's on and the values of its counters, found by name.
-// The layout comes from the open-source uhara Clickteam tool that speedrun autosplitters use.
+// Memory offsets follow the open-source uhara Clickteam autosplitter layout.
 import { ProcessMemory } from "./memory.js";
 
 const COUNTER_TYPES = [5, 6, 7];   // Score, Lives and Counter objects
 
 export class Clickteam {
-    // `pointers`: where a build of the game keeps its runtime pointer, from the program's start.
     static attach(pid, pointers) {
         const memory = ProcessMemory.open(pid);
         if (!memory) return null;
@@ -34,7 +31,6 @@ export class Clickteam {
         this.memory.close();
     }
 
-    // Each object type's handle -> its name, as the game's maker named it.
     objectNames() {
         const m = this.memory;
         const names = new Map();
@@ -46,13 +42,12 @@ export class Clickteam {
         return names;
     }
 
-    // The frame (screen) the game is on, counted from 0, and how many it has.
     frame() {
         const m = this.memory;
         return { index: m.i32(m.chain(this.mv, 0x1F0)), count: m.i32(m.chain(this.mv, 0xC4)) };
     }
 
-    // Every counter on the current frame, by name. Fusion keeps a counter's value bit-flipped.
+    // Clickteam Fusion stores counter values bit-flipped (~raw = -raw - 1).
     counters() {
         const m = this.memory;
         const values = new Map();

@@ -1,6 +1,4 @@
-// Windows' blur-behind for the Glass background, through SetWindowCompositionAttribute
-// (via koffi). Unlike Windows 11's Acrylic backdrop, it stays on while the window
-// isn't focused, and it doesn't lag when the window is dragged.
+// Uses SetWindowCompositionAttribute blur-behind: unlike Win11 Acrylic, it stays on unfocused and doesn't lag while dragging.
 import koffi from "koffi";
 
 const WCA_ACCENT_POLICY = 19;
@@ -34,7 +32,6 @@ function api() {
     return setAttribute;
 }
 
-// Turns the blur behind the window on or off. Returns false if Windows didn't take it.
 export function setBlur(win, on) {
     if (process.platform !== "win32") return false;
     const call = api();

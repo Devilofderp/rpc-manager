@@ -11,9 +11,6 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 // Objects made inside a vm have another realm's prototypes, which strict deepEqual rejects.
 const plain = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 
-/* The content script, run against a stand-in page */
-
-// A title bar like Netflix's: <div data-uia="video-title"><h4>Title</h4><span>S4:E1</span><span>Name</span></div>
 function titleBar(title, ...spans) {
     const span = text => ({ textContent: text });
     return {
@@ -23,8 +20,6 @@ function titleBar(title, ...spans) {
     };
 }
 
-// Loads extension/content/sites/netflix.js on a fake page. Timers don't run by themselves:
-// `tick()` runs the script's report, and the page's messages come through `post()`.
 function netflixPage({ pathname = "/watch/80057281", bar = null, video = true, ad = false, reloaded = false } = {}) {
     const page = { pathname, bar, video, ad, now: Date.parse("2026-12-17T10:00:00Z") };
     const reports = [];
@@ -55,7 +50,6 @@ function netflixPage({ pathname = "/watch/80057281", bar = null, video = true, a
         page,
         reports,
         tick: () => { timer?.(); return plain(reports.at(-1)?.page); },
-        // What netflix-player.js sends from the page's own world.
         post: data => onMessage({ source: window, data: { type: "rpc-manager-netflix", ...data } }),
         stopped: () => timer === null
     };
@@ -88,12 +82,9 @@ describe("Netflix page script", () => {
         assert.equal(read("Season 2: Episode 10", "Finale").details, "Finale");
         assert.equal(read("S12 E3", "Name").state, "Season 12 · Episode 3");
         assert.equal(read("Season 1, Ep. 4", "Name").state, "Season 1 · Episode 4");
-        // A limited series has no season.
         assert.equal(read("E3", "Name").state, "Episode 3");
         assert.equal(read("Episode 3", "Name").details, "Name");
-        // The name can follow the label in the same piece of text.
         assert.equal(read("S1:E2 Second Thing").details, "Second Thing");
-        // A label in another language is shown as it is.
         const german = read("Staffel 1: Folge 3", "Name");
         assert.equal(german.state, "Staffel 1: Folge 3");
         assert.equal(german.details, "Name");
@@ -120,9 +111,9 @@ describe("Netflix page script", () => {
     test("remembers the title while the controls are hidden, and forgets it for the next video", () => {
         const netflix = netflixPage({ bar: titleBar("Show", "S1:E1", "One") });
         assert.equal(netflix.tick().details, "One");
-        netflix.page.bar = null; // controls hid
+        netflix.page.bar = null;
         assert.equal(netflix.tick().details, "One");
-        netflix.page.pathname = "/watch/999"; // next episode autoplayed, bar not drawn yet
+        netflix.page.pathname = "/watch/999";
         assert.deepEqual(netflix.tick(), {});
         netflix.page.bar = titleBar("Show", "S1:E2", "Two");
         const next = netflix.tick();
@@ -212,7 +203,6 @@ describe("Netflix page script in the manifest", () => {
 });
 
 describe("Netflix player helper", () => {
-    // Runs netflix-player.js against a stand-in `netflix` object, and returns what it posts.
     function run(netflix) {
         const posted = [];
         let timer = null;
@@ -248,8 +238,6 @@ describe("Netflix player helper", () => {
     });
 });
 
-/* The site entry in the app */
-
 describe("Netflix site entry", () => {
     const site = SITES.netflix;
 
@@ -280,8 +268,6 @@ describe("Netflix site entry", () => {
         for (const id of ids.filter(id => !SITES[id].game)) assert.ok(listed.includes(id), id);
     });
 });
-
-/* The background worker turning a Netflix tab's reports into the activity the app gets */
 
 describe("Netflix activity", () => {
     const BASE = Date.parse("2026-12-17T10:00:00Z");
@@ -347,7 +333,6 @@ describe("Netflix activity", () => {
     });
 
     afterEach(() => {
-        // Close the tab, so the next test starts with nothing playing.
         modules.tabs.tabs.clear();
         modules.activities.update();
         Date.now = realNow;
@@ -369,7 +354,6 @@ describe("Netflix activity", () => {
         }
     });
     const activity = () => sent.filter(message => message.type === "activities").at(-1)?.activities.netflix;
-    // A lookup finishes on its own schedule: let the promises settle, then update again.
     const settle = () => new Promise(resolve => setImmediate(resolve));
 
     test("shows the title, episode, poster and button, with a progress bar from the video", async () => {

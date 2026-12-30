@@ -1,4 +1,3 @@
-// The app window: its theme, and tucking it away into the tray.
 import { BrowserWindow, Notification, screen, shell } from "electron";
 import path from "node:path";
 import { setBlur } from "./appearance/blur.js";
@@ -6,20 +5,17 @@ import { ctx } from "./context.js";
 import { APP_DETAILS, assetsDir, srcDir } from "./paths.js";
 import { normalizeTheme, windowColorFor } from "../shared/theme.js";
 
-// Glass uses Windows' blur-behind (blur.js), which Windows 10 and 11 both have.
 export const glassSupported = process.platform === "win32";
 
 export const currentTheme = () => {
     const theme = normalizeTheme(ctx.store.prefs.theme);
-    // Glass needs Windows' blur-behind; elsewhere it falls back to dark gray.
     if (theme.background === "glass" && !glassSupported) theme.background = "dark";
     return theme;
 };
 
-// The title bar is 52px (--titlebar in base.css); Windows' own buttons on the right grow with the UI size.
+// Must match --titlebar in base.css; overlay height scales with zoomFactor.
 const TITLE_BAR = 52;
 
-// The window's own background (behind the page) and the UI size follow the theme.
 export function applyWindowTheme(theme) {
     const { win } = ctx;
     win.setBackgroundColor(windowColorFor(theme));
@@ -34,7 +30,6 @@ export function openLink(url) {
 
 export function createWindow() {
     const theme = currentTheme();
-    // Room for all three columns, or as much of it as the screen has.
     const { width, height } = screen.getPrimaryDisplay().workAreaSize;
     const win = new BrowserWindow({
         width: Math.min(1440, width),
@@ -69,8 +64,6 @@ export function createWindow() {
     });
     win.webContents.on("will-navigate", event => event.preventDefault());
 
-    // Closing the window tucks it into the tray and keeps presets live, and so does
-    // minimizing if that's turned on in Settings; quitting from the tray clears them.
     win.on("close", event => {
         if (ctx.quitting) return;
         event.preventDefault();

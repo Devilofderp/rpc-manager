@@ -1,7 +1,3 @@
-// Reads League of Legends from the two local APIs it runs on your PC: the League client's
-// own API (its address and password are in the lockfile in the install folder, which exists
-// only while the client is open), and Riot's Live Client Data API on port 2999 during a match.
-// Both are read-only here and are what overlay apps use; nothing touches the game itself.
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import https from "node:https";
@@ -9,7 +5,6 @@ import path from "node:path";
 
 const POLL_MS = 3000;
 const CACHE_MS = 30_000;
-// The live API's port is fixed by Riot; RPC_MANAGER_LEAGUE_LIVE_PORT points a test at a stand-in.
 const LIVE_PORT = Number(process.env.RPC_MANAGER_LEAGUE_LIVE_PORT) || 2999;
 const SETTINGS_FILE = path.join(process.env.PROGRAMDATA ?? "C:\\ProgramData", "Riot Games", "Metadata",
     "league_of_legends.live", "league_of_legends.live.product_settings.yaml");
@@ -38,7 +33,6 @@ const PHASES = {
 };
 const IN_GAME = ["GameStart", "InProgress", "Reconnect"];
 
-// What the live API calls a mode, for games the client didn't name a queue for.
 const MODES = {
     CLASSIC: "Summoner's Rift",
     ARAM: "ARAM",
@@ -55,9 +49,9 @@ const MODES = {
 
 const title = word => word.charAt(0) + word.slice(1).toLowerCase();
 
+// Both local Riot APIs use self-signed certs on 127.0.0.1.
 const insecure = new https.Agent({ rejectUnauthorized: false });
 
-// Both APIs use their own self-signed certificate and only listen on this PC.
 function getJson(port, urlPath, auth) {
     return new Promise(resolve => {
         const request = https.get({
@@ -93,7 +87,6 @@ function installDir() {
     return DEFAULT_INSTALL;
 }
 
-// The lockfile reads "LeagueClient:<pid>:<port>:<password>:https".
 function readLockfile() {
     try {
         const [, , port, password] = fs.readFileSync(path.join(installDir(), "lockfile"), "utf8").split(":");
@@ -105,9 +98,9 @@ function readLockfile() {
 
 export class League extends EventEmitter {
     activity = null;
-    cache = new Map();      // what changes rarely (your summoner, rank, queue names), with when it was read
-    champions = new Map();  // champion key -> its skins, from Data Dragon
-    timerStart = null;      // keeps the timer steady between reads
+    cache = new Map();
+    champions = new Map();
+    timerStart = null;
 
     start() {
         this.tick();
@@ -173,7 +166,6 @@ export class League extends EventEmitter {
         return this.cached(`queue:${queueId}`, async () => (await client(`/lol-game-queues/v1/queues/${queueId}`))?.description || null);
     }
 
-    // In the client: your summoner icon and rank, the mode, where you are, and your party.
     async readClient(client, phase) {
         const summoner = await this.cached("summoner", () => client("/lol-summoner/v1/current-summoner"));
         if (!summoner) return null;
@@ -204,14 +196,12 @@ export class League extends EventEmitter {
         const members = lobby.members?.length ?? 0;
         if (members > 0 && config.maxLobbySize >= members) activity.party = { size: [members, config.maxLobbySize] };
 
-        // In queue, the timer counts the time spent queuing.
         const search = phase === "Matchmaking" && await client("/lol-matchmaking/v1/search");
         if (Number.isFinite(search?.timeInQueue)) activity.timestamps = { start: this.steadyStart(Date.now() - search.timeInQueue * 1000) };
         else this.timerStart = null;
         return activity;
     }
 
-    // In a match: your champion and its skin's splash art, the mode, your level and K/D/A, and the game clock.
     async readGame(client) {
         const data = await getJson(LIVE_PORT, "/liveclientdata/allgamedata");
         const you = data?.activePlayer;

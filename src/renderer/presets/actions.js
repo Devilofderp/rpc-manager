@@ -1,4 +1,3 @@
-// Adding, copying and removing presets.
 import { refs } from "../editor/editor.js";
 import { inListOrder } from "./groups.js";
 import { select } from "./list.js";
@@ -15,7 +14,6 @@ export function addSite(site) {
 }
 
 export function createPreset() {
-    // New presets use the built-in app; nothing is copied from another preset.
     const preset = newPreset();
     state.presets.push(preset);
     save(true);
@@ -41,7 +39,6 @@ export function deletePreset(preset) {
     state.presets.splice(state.presets.indexOf(preset), 1);
     timing.delete(preset.id);
     save(true);
-    // Then open what takes its place in the list.
     const left = inListOrder(state.presets);
     select(left[Math.min(index, left.length - 1)]?.id ?? null);
 }

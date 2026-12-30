@@ -1,4 +1,3 @@
-// Applies the chosen look to the page. Stored by the app in presets.json under prefs.theme.
 import { renderSettings } from "./settings.js";
 import { CORNERS, DEFAULT_THEME, normalizeTheme, onAccent } from "../shared/theme.js";
 
@@ -9,7 +8,6 @@ function rgb(hex) {
     return [n >> 16, (n >> 8) & 255, n & 255];
 }
 
-// A color moved toward white by t (0..1), as rgb().
 const lighten = (hex, t) => `rgb(${rgb(hex).map(c => Math.round(c + (255 - c) * t)).join(", ")})`;
 
 function applyTheme() {
@@ -22,13 +20,11 @@ function applyTheme() {
     root.setProperty("--accent-line", `rgba(${r}, ${g}, ${b}, 0.38)`);
     root.setProperty("--accent-glow", `rgba(${r}, ${g}, ${b}, 0.35)`);
     root.setProperty("--round", CORNERS.find(c => c.value === theme.corners).factor);
-    // See-through 0% = a nearly solid tint over the blur, 100% = no tint, just the blurred desktop.
     root.setProperty("--glass-tint", (0.85 * (1 - theme.glass / 100)).toFixed(3));
 
     const body = document.body;
     body.classList.toggle("bg-dark", theme.background === "dark");
     body.classList.toggle("bg-glass", theme.background === "glass");
-    // Custom: your color, with raised surfaces (menus, pop-outs) a touch lighter.
     for (const [name, value] of Object.entries({
         "--bg": theme.backgroundColor,
         "--popover": lighten(theme.backgroundColor, 0.045)
@@ -46,7 +42,6 @@ export function setTheme(change, { rebuild = false } = {}) {
     if (rebuild) renderSettings();
     for (const swatch of document.querySelectorAll(".settings .swatch"))
         swatch.classList.toggle("active", swatch.dataset.color === theme.accent);
-    // The color picker fires constantly while dragging; save once it settles.
     clearTimeout(themeTimer);
     themeTimer = setTimeout(() => window.rpc.setTheme(theme), 300);
 }

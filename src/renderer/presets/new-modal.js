@@ -1,4 +1,3 @@
-// The New button's pop-out: pick what to add, on one of three tabs.
 import { segmented } from "../controls.js";
 import { h, icon } from "../dom.js";
 import { addSite, createPreset } from "./actions.js";
@@ -25,7 +24,6 @@ function onModalKey(event) {
     }
 }
 
-// A site, a game or a custom preset to pick.
 function choice({ tile, name, note, onPick, disabled }) {
     return h("button", {
         class: "choice",

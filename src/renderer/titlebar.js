@@ -1,4 +1,3 @@
-// The title bar: the app icon, the extension and Discord pills, and the update button.
 import { h } from "./dom.js";
 import { groupOf } from "./presets/groups.js";
 import { state } from "./state.js";
@@ -28,11 +27,9 @@ export function renderConnection() {
     } else {
         el.replaceChildren(h("span", { class: "dot" }), h("span", { text: connectionText(status) }));
     }
-    // A long message can run out of room in a small window.
     el.title = el.textContent;
 }
 
-// Only shown when there's a site that needs the extension.
 export function renderExtension() {
     const el = document.getElementById("extension");
     el.hidden = !state.presets.some(p => groupOf(p) === "media");
@@ -44,7 +41,6 @@ export function renderExtension() {
     if (el.textContent !== `Extension · ${text}`) el.replaceChildren(h("span", { class: "dot" }), h("span", { text: `Extension · ${text}` }));
 }
 
-// The title-bar icon follows the accent color too.
 export function setUpBrandMark(titleIcon) {
     const brandMark = document.querySelector(".brand-mark");
     brandMark.src = titleIcon;

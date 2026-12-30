@@ -1,4 +1,3 @@
-// Whatever a browser sends or however it drops off, the bridge keeps running.
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
 import path from "node:path";
@@ -18,7 +17,6 @@ async function waitUntil(predicate, timeoutMs = 3000) {
     }
 }
 
-// A running bridge with one browser connected, counting the changes it reports from then on.
 async function connected(t) {
     t.mock.method(console, "error", () => {});
     const bridge = new Bridge(manifestPath);

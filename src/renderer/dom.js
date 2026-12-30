@@ -1,5 +1,3 @@
-// Small helpers for building the page.
-
 const ICONS = {
     app: '<rect x="2.5" y="2.5" width="11" height="11" rx="3"/><path d="M6 8h4M8 6v4"/>',
     text: '<path d="M3 4h10M3 8h10M3 12h6"/>',

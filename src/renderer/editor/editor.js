@@ -1,4 +1,3 @@
-// The middle of the window: one page for the selected preset.
 import { renderPresetForm } from "./preset-form.js";
 import { renderSiteEditor } from "./site-page.js";
 import { appFor, apps, isAppId } from "../app-info.js";
@@ -12,7 +11,7 @@ import { slotBadge } from "../preview/profile.js";
 import { labelOf, save, selected, state } from "../state.js";
 import { blockingErrors, validate } from "../../shared/activity.js";
 
-export let refs = {};              // elements of the current editor that update in place
+export let refs = {};
 
 export function renderEditor(entering = false) {
     const editor = document.getElementById("editor");
@@ -48,7 +47,6 @@ export function makeDeleteButton(preset, label) {
     return button;
 }
 
-// The top of every page: the picture, what kind of thing it is, its title, the on/off switch and its buttons.
 export function editorHead(preset, { kind, title, buttons }) {
     refs.thumb = h("div", { class: "editor-thumb" });
     refs.toggle = switchButton(preset.active, () => toggle(preset));
@@ -131,7 +129,6 @@ export function renderStatusLine() {
     setSwitch(refs.toggle, preset.active, `${preset.active ? "Turn off" : "Turn on"} ${labelOf(preset)}`);
 }
 
-// Called after any change in the editor.
 export function edited() {
     updateErrors();
     updateThumb();

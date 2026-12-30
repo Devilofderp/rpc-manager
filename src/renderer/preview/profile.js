@@ -1,4 +1,3 @@
-// Your profile as others see it: what's on it, in which order, and each one's slot.
 import { viewFor } from "./card.js";
 import { h, icon } from "../dom.js";
 import { state } from "../state.js";

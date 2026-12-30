@@ -1,26 +1,18 @@
-// Reads Roblox from the log file Roblox Player writes in %LOCALAPPDATA%\Roblox\logs while it
-// runs: which game and server you join, and when you leave to the home screen. The game's name
-// and icon come from Roblox's public web pages. Only those few lines are read from the log,
-// and nothing touches the game itself.
 import { execFile } from "node:child_process";
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 
 const POLL_MS = 3000;
-const INFO_MS = 6 * 60 * 60_000;   // how long a game's name and icon are kept
-const RETRY_MS = 30_000;           // how soon a failed lookup is tried again
-// Leaving and joining again within this long is a server hop: the game stays on Discord
-// and its timer keeps running.
+const INFO_MS = 6 * 60 * 60_000;
+const RETRY_MS = 30_000;
+// Grace window so a server hop keeps the current game and timer on Discord.
 export const HOP_MS = 15_000;
 
 const LOGS_DIR = path.join(process.env.LOCALAPPDATA ?? "", "Roblox", "logs");
 const PLAYER_EXE = "RobloxPlayerBeta.exe";
-// Roblox's own icon, as Discord hosts it for the Roblox game it detects.
 export const ROBLOX_ICON = "https://cdn.discordapp.com/app-icons/363445589247131668/f2b60e350a2097289b3b0b877495e55f.png?size=256";
 
-// Player logs are named like "0.750.0.7502041_20261214T073801Z_Player_1D6CD_last.log";
-// the crash handler's logs end in "_CrashHandler_last.log" instead.
 const PLAYER_LOG = /_Player_[0-9A-F]+_last\.log$/i;
 const STAMP = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z),/;
 const JOIN = /\[FLog::Output\] ! Joining game '([0-9a-f-]+)' place (\d+) at /;
@@ -29,7 +21,6 @@ const LEAVE = /\[FLog::SingleSurfaceApp\] leaveUGCGameInternal/;
 const HOME = /\[FLog::SingleSurfaceApp\] returnToLuaApp: \(stage:InitializedLuaApp\)/;
 const SHUTDOWN = /\[FLog::SingleSurfaceApp\] shutDown:/;
 
-// One log line as an event, or null for the thousands of lines that don't matter here.
 export function parseLine(line) {
     const stamp = STAMP.exec(line);
     if (!stamp) return null;
@@ -43,11 +34,10 @@ export function parseLine(line) {
     return null;
 }
 
-// Where one Roblox session is, from its log's events in order.
 export class Session {
-    seen = false;       // reached the home screen or a game yet
-    game = null;        // { placeId, jobId, universeId, joinedAt, carry }
-    left = null;        // the game just left: { universeId, placeId, start, at }
+    seen = false;
+    game = null;
+    left = null;
     homeSince = null;
 
     apply(event) {
@@ -75,22 +65,18 @@ export class Session {
         }
     }
 
-    // A join straight from another server (a teleport), or soon after leaving one, may be a
-    // hop within the same game; whether it is depends on the new server's universe.
     carryFrom(at) {
         if (this.game?.universeId) return { universeId: this.game.universeId, start: this.gameStart() };
         if (this.left?.universeId && at - this.left.at <= HOP_MS) return { universeId: this.left.universeId, start: this.left.start };
         return null;
     }
 
-    // The game's timer: from when you joined, or from earlier if this is a hop in the same game.
     gameStart() {
         const { game } = this;
         if (!game) return null;
         return game.universeId && game.carry?.universeId === game.universeId ? game.carry.start : game.joinedAt;
     }
 
-    // What to show: a game, the home screen, or nothing yet.
     view(now) {
         if (this.game) return { kind: "game", placeId: this.game.placeId, universeId: this.game.universeId, start: this.gameStart() };
         // Mid-hop, keep the old game up instead of flashing the home screen.
@@ -101,7 +87,6 @@ export class Session {
     }
 }
 
-// Follows one log file, reading only what was added since the last look.
 export class LogFollower {
     offset = 0;
     rest = Buffer.alloc(0);
@@ -130,26 +115,20 @@ export class LogFollower {
             this.rest = end < 0 ? data : data.subarray(end + 1);
             if (end < 0) return;
             for (const line of data.subarray(0, end).toString("utf8").split("\n")) this.session.apply(parseLine(line.replace(/\r$/, "")));
-        } catch {
-            // The file vanished or is locked; try again next time.
-        } finally {
+        } catch {} finally {
             if (fd !== undefined) fs.closeSync(fd);
         }
     }
 }
 
-// Follows every log the running Roblox could be writing to, and says which one tells where it is:
-// the most recently written log that has reached the home screen or a game. Opening a game link
-// while Roblox runs starts a short-lived second copy whose tiny log never gets that far, while the
-// running copy keeps writing to its own log.
+// Opening a game link spawns a short-lived helper whose log never reaches home/game; pick the newest log that has.
 export class LogWatcher {
-    followers = new Map();  // file -> LogFollower
+    followers = new Map();
 
     constructor(dir) {
         this.dir = dir;
     }
 
-    // Logs written since the running Roblox started; older ones belong to closed sessions.
     candidates(since) {
         let names;
         try {
@@ -189,8 +168,7 @@ function run(file, args) {
     return new Promise(resolve => execFile(file, args, { windowsHide: true, timeout: 5000 }, (err, stdout) => resolve(err ? "" : stdout)));
 }
 
-// Rows from `tasklist /V /FO CSV /NH` for Roblox Player that might have a window.
-// The background tray copy (`--launch-to-tray`) has no window ("N/A" on English Windows).
+// Background tray copies (--launch-to-tray) have no window ("N/A" in tasklist).
 export function parsePlayerRows(out) {
     const rows = [];
     for (const raw of out.split(/\r?\n/)) {
@@ -206,9 +184,7 @@ export function parsePlayerRows(out) {
     return rows;
 }
 
-// Whether Roblox Player has an active window, and when it started (null when it isn't running
-// or only sits in the system tray). Cached per PID and window title so polling stays cheap.
-const processCache = new Map(); // pid -> { title, hasWindow, startedAt }
+const processCache = new Map();
 export async function findPlayer(exec = run, cache = processCache) {
     const out = await exec("tasklist", ["/V", "/FI", `IMAGENAME eq ${PLAYER_EXE}`, "/FO", "CSV", "/NH"]);
     const candidates = parsePlayerRows(out);
@@ -244,10 +220,9 @@ async function fetchJson(url) {
 
 export class Roblox extends EventEmitter {
     activity = null;
-    info = new Map();       // universe id -> { name, icon, at }, or { failedAt }
-    universes = new Map();  // place id -> universe id, for joins whose log didn't name it
+    info = new Map();
+    universes = new Map();
 
-    // Tests swap in their own log folder, process check, web lookups and clock.
     constructor({ logsDir = LOGS_DIR, findPlayer: find = findPlayer, fetchJson: get = fetchJson, now = Date.now } = {}) {
         super();
         this.watcher = new LogWatcher(logsDir);
@@ -314,7 +289,6 @@ export class Roblox extends EventEmitter {
         return this.universes.get(placeId);
     }
 
-    // The game's name and 512 px icon, from Roblox's public game and thumbnail pages.
     async gameInfo(universeId) {
         const now = this.now();
         const hit = this.info.get(universeId);

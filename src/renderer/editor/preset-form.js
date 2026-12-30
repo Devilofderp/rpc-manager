@@ -1,4 +1,3 @@
-// The form for a custom preset.
 import { edited, editorHead, makeDeleteButton, mountEditor, refs } from "./editor.js";
 import { field, panel, segmented } from "../controls.js";
 import { h, icon } from "../dom.js";

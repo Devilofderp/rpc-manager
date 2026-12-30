@@ -1,5 +1,3 @@
-// Public Discord endpoints for an Application's name, icon and uploaded art assets.
-// Used by the preview so it can show the real app name and resolve asset keys.
 const cache = new Map();
 
 async function getJson(url) {

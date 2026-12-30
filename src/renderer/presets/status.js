@@ -1,4 +1,3 @@
-// A preset's live status: what its chip and the line above the editor say.
 import { h } from "../dom.js";
 import { siteName, state } from "../state.js";
 import { SITES } from "../../shared/sites.js";

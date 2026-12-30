@@ -1,6 +1,3 @@
-// Draws the app icon (an atom on a black rounded square) in any accent color, as PNG or .ico.
-// Used at run time so the icon follows the theme, and by tools/make-icon.mjs for the
-// default red files. No dependencies: plain PNG encoding with zlib.
 import zlib from "node:zlib";
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
@@ -47,11 +44,9 @@ const rgb = hex => {
     return [n >> 16, (n >> 8) & 255, n & 255];
 };
 
-// Orbits: ellipses (semi-axes A, B) through the center, rotated 0, 60 and 120 degrees.
 const A = 0.37;
 const B = 0.135;
 const ROT = ORBITS.map(angle => [Math.cos(angle), Math.sin(angle)]);
-// One electron riding each orbit, at a different point on each.
 const ELECTRONS = ROT.map(([cos, sin], i) => {
     const t = [2.6, 0.1, 4.4][i];
     const u = A * Math.cos(t);
@@ -59,7 +54,6 @@ const ELECTRONS = ROT.map(([cos, sin], i) => {
     return [0.5 + u * cos - v * sin, 0.5 + u * sin + v * cos];
 });
 
-// Distance from (dx, dy), relative to the center, to the nearest orbit.
 function orbitDistance(dx, dy) {
     let best = Infinity;
     for (const [cos, sin] of ROT) {
@@ -79,7 +73,6 @@ export function atomPng(size, accentHex = "#ff2a40") {
     // Lines stay at least ~1.4px wide so the tray-sized icon still reads.
     const width = Math.max(0.026, 1.4 / size);
     const electronRadius = Math.max(0.045, 1.6 / size);
-    // Big sizes need fewer samples per pixel for smooth edges.
     const ss = size >= 128 ? 2 : 4;
     const corner = 0.23;
     const rgba = Buffer.alloc(size * size * 4);
@@ -91,7 +84,6 @@ export function atomPng(size, accentHex = "#ff2a40") {
                 for (let sx = 0; sx < ss; sx++) {
                     const x = (px + (sx + 0.5) / ss) / size;
                     const y = (py + (sy + 0.5) / ss) / size;
-                    // Outside the rounded square: transparent.
                     const qx = Math.max(Math.abs(x - 0.5) - (0.5 - corner), 0);
                     const qy = Math.max(Math.abs(y - 0.5) - (0.5 - corner), 0);
                     if (qx * qx + qy * qy > corner * corner) continue;
@@ -106,7 +98,6 @@ export function atomPng(size, accentHex = "#ff2a40") {
                         r += color[0]; g += color[1]; b += color[2];
                         continue;
                     }
-                    // A soft glow around the lines and the center, over near-black.
                     const glow = Math.max(Math.exp(-((orbit / 0.05) ** 2)) * 0.32, Math.exp(-((nucleus / 0.2) ** 2)) * 0.28);
                     r += mix(BLACK[0], accent[0], glow);
                     g += mix(BLACK[1], accent[1], glow);
@@ -119,7 +110,6 @@ export function atomPng(size, accentHex = "#ff2a40") {
     return png(size, rgba);
 }
 
-// Windows .ico holding PNG images at the sizes Explorer and the taskbar ask for.
 export function atomIco(accentHex, sizes = [16, 24, 32, 48, 64, 128, 256]) {
     const images = sizes.map(size => atomPng(size, accentHex));
     const header = Buffer.alloc(6 + 16 * sizes.length);

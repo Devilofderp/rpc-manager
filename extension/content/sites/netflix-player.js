@@ -1,6 +1,4 @@
-// Netflix (netflix.com): runs in the page's own world, because the player keeps its clock on
-// the page's `netflix` object, which the extension's own scripts can't see. Hands the position,
-// length and paused state to netflix.js through a window message.
+// Runs in MAIN world to read window.netflix's internal player clock.
 (() => {
     if (window.rpcManagerNetflix) return;
     window.rpcManagerNetflix = true;
@@ -9,7 +7,7 @@
         try {
             const videoPlayer = window.netflix?.appContext?.state?.playerApp?.getAPI?.()?.videoPlayer;
             const ids = videoPlayer?.getAllPlayerSessionIds?.() ?? [];
-            // The watch session is the one playing the title; others can be previews.
+            // Prefer the "watch" session over hover/browse preview sessions.
             const id = ids.find(session => String(session).startsWith("watch")) ?? ids[0];
             const player = id ? videoPlayer.getVideoPlayerBySessionId(id) : null;
             if (!player) return;
@@ -20,8 +18,6 @@
                 durationMs: player.getDuration?.(),
                 paused: player.isPaused?.()
             }, location.origin);
-        } catch {
-            // The player isn't ready, or Netflix changed it: netflix.js falls back to the video element.
-        }
+        } catch {}
     }, 1000);
 })();

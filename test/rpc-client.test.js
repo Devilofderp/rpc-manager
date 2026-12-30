@@ -1,4 +1,3 @@
-// A damaged message from Discord ends that connection cleanly instead of crashing the app.
 import assert from "node:assert/strict";
 import net from "node:net";
 import { describe, test } from "node:test";
@@ -42,7 +41,6 @@ function withSocket() {
 }
 
 let pipes = 0;
-// A pipe server that hands each connection to `onConnection`, and the client options to reach it.
 async function pipeServer(t, onConnection) {
     const name = `\\\\?\\pipe\\rpc-manager-test-${process.pid}-frames-${pipes++}`;
     const sockets = [];

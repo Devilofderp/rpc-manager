@@ -1,4 +1,3 @@
-// The search in the title bar: Ctrl+K, type, Enter.
 import { bestMatch, inListOrder } from "./groups.js";
 import { listOptions, renderList, rowOf, select } from "./list.js";
 import { state } from "../state.js";
@@ -50,7 +49,6 @@ export function setUpSearch() {
     document.addEventListener("keydown", event => {
         if (!event.ctrlKey || event.shiftKey || event.altKey || event.key.toLowerCase() !== "k") return;
         event.preventDefault();
-        // The New pop-out covers the list, so there would be nothing to see.
         if (document.querySelector(".modal-backdrop")) return;
         input().focus();
         input().select();

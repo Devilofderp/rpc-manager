@@ -1,4 +1,3 @@
-// A close copy of Discord's activity card, and the data it's drawn from.
 import { previewTiming, trackTimer } from "./timers.js";
 import { appFor, displayName, imageFor, isLink } from "../app-info.js";
 import { h, icon } from "../dom.js";
@@ -9,7 +8,6 @@ const linked = (text, url, cls) => url.trim() && isLink(url)
     ? h("div", { class: cls }, h("a", { text, title: url, onClick: () => window.rpc.openLink(url.trim()) }))
     : h("div", { class: cls, text });
 
-// A ready-made activity (what a site is playing, or a site's example) as the preview needs it.
 export function activityView(a) {
     const party = a.party?.size ? ` (${a.party.size[0]} of ${a.party.size[1]})` : "";
     return {
@@ -30,7 +28,6 @@ export function activityView(a) {
     };
 }
 
-// Everything the preview needs, from a preset or from what its site is playing.
 export function viewFor(preset) {
     if (preset.kind === "site") {
         const activity = state.bridge.activities[preset.site];

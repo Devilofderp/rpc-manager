@@ -1,4 +1,3 @@
-// The list on the left: every source and preset as a compact row, in collapsible groups.
 import { appFor, imageFor } from "../app-info.js";
 import { setSwitch, switchButton } from "../controls.js";
 import { h, icon } from "../dom.js";
@@ -22,7 +21,6 @@ const FILTERS = [
 export const siteTile = site => h("div", { class: "site-tile" },
     SITES[site]?.icon ? h("img", { src: SITES[site].icon, alt: "", draggable: false }) : icon("globe"));
 
-// A source's little picture. Callers rebuild it only when `key` changes, so it never flashes.
 export function thumbFor(preset) {
     if (preset.kind === "site") return { key: `tile:${preset.site}`, build: () => siteTile(preset.site) };
     const src = imageFor(preset, "large") ?? appFor(appIdOf(preset))?.icon;
@@ -33,8 +31,8 @@ export const isLive = preset => statusFor(preset).cls === "live";
 
 export const listOptions = () => ({ query: state.query, filter: state.filter, isLive });
 
-const heads = new Map();    // group id -> its header
-const rows = new Map();     // preset id -> its row
+const heads = new Map();
+const rows = new Map();
 
 function groupHead(group, open, locked) {
     let head = heads.get(group.id);
@@ -50,9 +48,7 @@ function groupHead(group, open, locked) {
     const button = head.firstChild;
     const live = group.presets.filter(isLive).length;
     button.setAttribute("aria-expanded", String(open));
-    // A search or a filter shows everything it finds, so there's nothing to close.
     button.disabled = locked;
-    // A closed group still says when something in it is live.
     button.querySelector(".group-live").textContent = !open && live ? `${live} live` : "";
     button.querySelector(".group-count").textContent = group.presets.length;
     return head;
@@ -86,7 +82,6 @@ function sourceRow(preset) {
     }
     name.textContent = name.title = label;
     pin.hidden = preset.slot !== "lowest";
-    // On but with nothing to show is a filled gray dot; turned off is an empty ring.
     dot.className = `source-dot ${preset.active && status.cls === "off" ? "idle" : status.cls}`;
     dot.title = status.text;
     dot.setAttribute("aria-label", status.text);
@@ -123,8 +118,7 @@ function emptyText() {
     return state.filter === "live" ? "Nothing is live right now." : "Nothing is turned off.";
 }
 
-// Rows are kept and updated in place (not rebuilt), so a live update can't make the
-// list jump, lose the keyboard focus or flash its pictures.
+// Update cached row nodes in place so live ticks don't reset scroll, focus, or images.
 export function renderList() {
     renderFilters();
     renderExtension();
@@ -165,7 +159,6 @@ export function toggle(preset) {
     renderStatusLine();
 }
 
-// Opens a source, and makes sure its row can be seen.
 export function select(id) {
     const changed = id !== state.selectedId;
     const preset = state.presets.find(p => p.id === id);

@@ -1,6 +1,3 @@
-// Writes the default (red) app icon files: PNGs, an .ico and the extension icon.
-// Run with `npm run icon`. The app redraws the icon in your accent color at run
-// time (src/main/icons.js); these are the defaults it starts from.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

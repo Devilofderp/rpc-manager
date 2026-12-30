@@ -1,5 +1,3 @@
-/* Live status chip */
-
 .chip {
     display: inline-flex;
     flex-shrink: 0;
@@ -26,8 +24,6 @@
 .chip.error { color: var(--danger); }
 .chip.off::before { background: var(--faint); }
 
-/* Small label: a slot, or how many are live */
-
 .badge {
     display: inline-flex;
     flex-shrink: 0;
@@ -46,8 +42,6 @@
 .badge svg { width: 11px; height: 11px; }
 .badge.top { border-color: rgba(63, 207, 142, 0.35); background: rgba(63, 207, 142, 0.12); color: var(--live); }
 .badge.lowest { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-strong); }
-
-/* Switch */
 
 .switch {
     position: relative;

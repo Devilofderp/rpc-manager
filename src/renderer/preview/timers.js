@@ -1,8 +1,7 @@
-// The elapsed time and progress bars in the preview, ticked once a second.
 import { h, icon } from "../dom.js";
 
-export const timing = new Map();   // preview timer state per preset
-let timers = [];                   // { view, el } for every timer on screen
+export const timing = new Map();
+let timers = [];
 
 export const trackTimer = (view, el) => timers.push({ view, el });
 

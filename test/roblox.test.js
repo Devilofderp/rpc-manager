@@ -8,7 +8,6 @@ import { findPlayer, HOP_MS, LogFollower, LogWatcher, parseLine, parsePlayerRows
 const T0 = Date.parse("2026-12-14T07:38:00.000Z");
 const iso = ms => new Date(ms).toISOString();
 
-// Log lines as Roblox Player writes them.
 const lines = {
     home: at => `${iso(at)},0.781147,15d00,6 [FLog::SingleSurfaceApp] returnToLuaApp: (stage:InitializedLuaApp).`,
     join: (at, place, job = "e7494706-e980-42d1-8a5e-e4a9228b81ac") =>
@@ -177,14 +176,12 @@ describe("log files", () => {
         const watcher = new LogWatcher(dir);
         assert.equal(watcher.view(started, T0 + 20_000).placeId, "111");
 
-        // The second copy's tiny log is now the newest file, but it never gets anywhere.
         writeLog(logName("20261214T110426Z", "A9292"), [
             `${iso(T0 + 12_000_000)},0.196397,10fd4,6,Warning [FLog::RobloxStarter] Starting module: Logging`,
             `${iso(T0 + 12_000_000)},0.200397,10fd4,6,Warning [FLog::Output] NoReload Detector: App NoReload!`
         ], started + 20_000);
         assert.equal(watcher.view(started, T0 + 12_000_100).placeId, "111");
 
-        // The running copy then hops to the linked server in another game, in its own log.
         appendLog(main, [lines.leave(T0 + 12_013_000), joinGame(T0 + 12_018_000, "333", "901")], started + 30_000);
         assert.deepEqual(watcher.view(started, T0 + 12_020_000), { kind: "game", placeId: "333", universeId: "901", start: T0 + 12_018_000 });
     });

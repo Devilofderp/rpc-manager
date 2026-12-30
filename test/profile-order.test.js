@@ -1,4 +1,3 @@
-// The order on the profile: newest on top, with presets pinned lowest under everything.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -41,7 +40,6 @@ describe("profileOrder", () => {
     });
 });
 
-// A stand-in Discord that lists activities the way the real one does: newest first.
 function setup(presets) {
     const profile = [];
     const clientFactory = () => {

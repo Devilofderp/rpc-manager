@@ -1,4 +1,3 @@
-// What Discord says about an application: its name, icon and uploaded art.
 import { renderPreview } from "./preview/preview.js";
 import { renderList } from "./presets/list.js";
 import { selected } from "./state.js";
@@ -8,7 +7,7 @@ import { appIdOf } from "../shared/activity.js";
 export const isAppId = value => /^\d{17,20}$/.test(value.trim());
 export const isLink = value => /^https?:\/\//i.test(value.trim());
 
-export const apps = new Map();     // appId -> info, null (not found) or "pending"
+export const apps = new Map();
 
 export function appFor(appId) {
     const id = appId.trim();

@@ -1,4 +1,3 @@
-// The right side of the window: your profile as others see it.
 import { activityCard, viewFor } from "./card.js";
 import { showing, slotBadge } from "./profile.js";
 import { renderTimers } from "./timers.js";
@@ -14,7 +13,6 @@ export function renderLiveCount() {
     el.textContent = live ? `${live} live` : "None live";
 }
 
-// How the order is decided, always in sight under the cards.
 function renderDisplayRule() {
     const pinned = state.presets.filter(p => p.slot === "lowest").map(labelOf);
     const names = pinned.length > 3 ? `${pinned.slice(0, 2).join(", ")} and ${pinned.length - 2} more` : pinned.join(", ");
@@ -25,7 +23,6 @@ function renderDisplayRule() {
     ].filter(Boolean));
 }
 
-// The whole profile as others see it: every active activity, top one first.
 export function renderPreview() {
     const container = document.getElementById("preview");
     const user = state.presence.status.user;
@@ -34,8 +31,6 @@ export function renderPreview() {
     const current = selected();
 
     const children = [];
-    // Editing a custom preset that isn't on the profile: show how it would look, on top so
-    // it's always in sight. (A site that isn't playing simply isn't there, just like on Discord.)
     if (current?.kind === "preset" && !profile.some(s => s.preset === current)) {
         children.push(h("div", { class: "preview-label", text: current.active ? "Not showing yet: fix the highlighted fields" : "Off · how it would look" }),
             activityCard(viewFor(current), { selected: true, dim: true }));

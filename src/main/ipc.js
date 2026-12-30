@@ -1,4 +1,3 @@
-// Everything the window asks of the app, and everything the app tells the window.
 import { ipcMain, Notification, shell } from "electron";
 import path from "node:path";
 import { ctx } from "./context.js";
@@ -9,8 +8,6 @@ import { refreshTrayMenu } from "./tray.js";
 import { applyWindowTheme, currentTheme, glassSupported, openLink } from "./window.js";
 import { normalizeTheme } from "../shared/theme.js";
 
-// A new version is downloaded: the title bar and tray offer the restart, and a
-// notification says so if the window is tucked away.
 function announceUpdate(version) {
     const { win } = ctx;
     refreshTrayMenu();
@@ -24,7 +21,6 @@ function announceUpdate(version) {
     }
 }
 
-// What each site is showing: the browser extension's sites, plus the games the app reads itself.
 function sitesSnapshot() {
     const snapshot = ctx.bridge.snapshot();
     return { ...snapshot, activities: Object.assign({ ...snapshot.activities }, ...ctx.games.map(game => game.activities())) };

@@ -1,11 +1,9 @@
-// App appearance, chosen in Settings. Stored in presets.json under prefs.theme.
-
 export const DEFAULT_THEME = {
     accent: "#ff2a40",
     background: "oled",
-    backgroundColor: "#101018", // used when background is "custom"
-    glass: 50,                  // how see-through Glass is, 0-100
-    scale: 1,                   // text and UI size
+    backgroundColor: "#101018",
+    glass: 50,
+    scale: 1,
     corners: "rounded"
 };
 
@@ -26,7 +24,6 @@ export const ACCENTS = [
     { name: "White", color: "#e9e9ef" }
 ];
 
-// The window's own background behind the page (Glass shows a blur of what's behind the window).
 export const BACKGROUNDS = {
     oled: { label: "OLED black", windowColor: "#000000" },
     dark: { label: "Dark gray", windowColor: "#131318" },
@@ -41,7 +38,6 @@ export const SCALES = [
     { value: 1.25, label: "125%" }
 ];
 
-// How round corners are, as a multiplier on every rounded corner in the app.
 export const CORNERS = [
     { value: "rounded", label: "Rounded", factor: 1 },
     { value: "slight", label: "Slight", factor: 0.45 },
@@ -61,7 +57,6 @@ export function normalizeTheme(theme = {}) {
     };
 }
 
-// What to write on the accent color: white, or near-black on colors too light for it.
 export function onAccent(hex) {
     const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
         .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);

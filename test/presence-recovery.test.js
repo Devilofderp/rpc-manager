@@ -1,5 +1,3 @@
-// A preset must never sit on "Starting" for good: Discord restarting, refusing a
-// connection once, or going silent mid-handshake all have to recover on their own.
 import assert from "node:assert/strict";
 import net from "node:net";
 import { describe, test } from "node:test";
@@ -17,11 +15,10 @@ const waitUntil = async (predicate, timeoutMs = 3000) => {
 
 const REANIME = { type: 3, name: "Assassination Classroom: Meeting Time", details: "Meeting Time", state: "Episode 1 · SUB", timestamps: { start: 1_700_000_000_000 } };
 
-// A stand-in Discord. `script` decides what each new connection does.
 class FakeDiscord {
     up = true;
     clients = [];
-    handshakes = [];       // what to do with the next handshakes: "ok" (default), "refuse", "silent"
+    handshakes = [];
     sets = [];
 
     factory = () => {
@@ -51,7 +48,6 @@ class FakeDiscord {
         return client;
     };
 
-    // Discord quits: every open connection drops.
     crash() {
         this.up = false;
         for (const client of this.clients) {
@@ -85,12 +81,12 @@ describe("presence recovery", () => {
 
     test("recovers after Discord restarts during a refused connection", async () => {
         const { discord, presence, preset } = setup({ refusedRetryMs: 60_000 });
-        discord.handshakes = ["ok", "refuse"];            // status connection ok, the preset's one refused
+        discord.handshakes = ["ok", "refuse"];
         presence.start([preset]);
         presence.setSiteActivities({ reanime: REANIME });
         await waitUntil(() => stateOf(presence, preset) === "error");
 
-        discord.crash();                                  // Discord closes and reopens
+        discord.crash();
         await waitUntil(() => presence.status.state === "offline");
         discord.up = true;
         await waitUntil(() => stateOf(presence, preset) === "live");
@@ -98,7 +94,7 @@ describe("presence recovery", () => {
     });
 
     test("a refusal is retried after a while, not held forever", async () => {
-        const { discord, presence, preset } = setup();    // refusals held for 150 ms
+        const { discord, presence, preset } = setup();
         discord.handshakes = ["ok", "refuse"];
         presence.start([preset]);
         presence.setSiteActivities({ reanime: REANIME });
@@ -114,7 +110,6 @@ describe("presence recovery", () => {
         presence.setSiteActivities({ reanime: REANIME });
         await waitUntil(() => stateOf(presence, preset) === "error");
         assert.match(presence.live[preset.id].error, /recognize this Application/);
-        // Discord keeps refusing: still an error with a reason, never a blank state.
         discord.handshakes = ["ok", "refuse"];
         discord.crash();
         discord.up = true;
@@ -125,7 +120,7 @@ describe("presence recovery", () => {
 
     test("a handshake left hanging by a Discord restart does not stall the queue", async () => {
         const { discord, presence, preset } = setup();
-        discord.handshakes = ["ok", "silent"];            // the preset's connection never gets READY
+        discord.handshakes = ["ok", "silent"];
         presence.start([preset]);
         presence.setSiteActivities({ reanime: REANIME });
         await waitUntil(() => stateOf(presence, preset) === "sending");
@@ -155,7 +150,6 @@ describe("presence recovery", () => {
     });
 });
 
-// The real client, against a pipe that behaves badly.
 describe("RpcClient timeouts", () => {
     const pipeName = tag => `\\\\?\\pipe\\rpc-manager-test-${process.pid}-${tag}`;
     const listen = (tag, onConnection) => new Promise(resolve => {

@@ -1,6 +1,3 @@
-// Keeps the app icon in the accent color: tray, title bar, window, taskbar and the
-// Start menu and desktop shortcuts. Each color's .ico is drawn once and kept in the
-// data folder, under a name per color (Windows caches taskbar icons by file).
 import { nativeImage, shell } from "electron";
 import fs from "node:fs";
 import path from "node:path";
@@ -22,11 +19,10 @@ export class Icons {
         this.assetsDir = assetsDir;
         this.cacheDir = cacheDir;
         this.shortcuts = shortcuts;
-        this.appDetails = appDetails; // setAppDetails fields other than the icon
+        this.appDetails = appDetails;
         this.accent = null;
     }
 
-    // The small title-bar icon, as a data URL for the window.
     titleIcon(accent) {
         return `data:image/png;base64,${atomPng(64, accent).toString("base64")}`;
     }
@@ -46,18 +42,15 @@ export class Icons {
                 fs.writeFileSync(ico, data);
             }
         }
-        // Another color was picked while this one was drawing.
         if (this.accent !== accent || !win || win.isDestroyed()) return;
         win.setIcon(ico);
         if (process.platform === "win32") {
             win.setAppDetails({ ...this.appDetails, appIconPath: ico, appIconIndex: 0 });
-            // The taskbar takes its icon from the Start menu shortcut when the app opens, so a
-            // new color reaches the taskbar on the next start (the tray and title bar change now).
+            // Windows caches taskbar icons by filename and shortcut, so taskbar updates take effect on next launch.
             for (const shortcut of this.shortcuts) this.updateShortcut(shortcut, ico);
         }
     }
 
-    // Only a shortcut that opens this app gets the new icon.
     updateShortcut(shortcut, ico) {
         if (!fs.existsSync(shortcut)) return;
         try {

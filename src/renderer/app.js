@@ -1,4 +1,3 @@
-// Startup: loads what the app knows, draws the window and listens for changes.
 import { icon } from "./dom.js";
 import { renderEditor, renderStatusLine } from "./editor/editor.js";
 import { inListOrder } from "./presets/groups.js";

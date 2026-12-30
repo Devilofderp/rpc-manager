@@ -1,4 +1,3 @@
-// Startup: creates each piece of the app and hands them to each other.
 import { app, nativeTheme } from "electron";
 import path from "node:path";
 import { Icons } from "./appearance/icons.js";
@@ -20,7 +19,6 @@ import { createWindow, currentTheme, showWindow } from "./window.js";
 
 if (!app.requestSingleInstanceLock() || process.argv.includes("--quit")) app.exit(0);
 
-// Nothing should get this far, but if it does: note it in error.log and keep running.
 const logError = createErrorLog(app.getPath("userData"), app.getVersion());
 const report = (type, err) => {
     console.error(type, err);
@@ -31,7 +29,6 @@ process.on("unhandledRejection", reason => report("unhandledRejection", reason))
 
 registerAppScheme();
 
-// Starting the app again shows the window; `--quit` asks the running copy to quit instead.
 app.on("second-instance", (_event, argv) => {
     if (argv.includes("--quit")) return app.quit();
     if (ctx.win) showWindow();

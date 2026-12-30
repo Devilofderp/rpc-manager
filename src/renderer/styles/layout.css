@@ -1,5 +1,3 @@
-/* Layout: the list, the open page and the profile preview, always side by side */
-
 .layout {
     height: calc(100% - var(--titlebar));
     display: grid;
@@ -37,7 +35,6 @@
     .layout { grid-template-columns: 272px minmax(0, 1fr) 286px; }
 }
 
-/* A small window with a large UI size */
 @media (max-width: 920px) {
     .layout { grid-template-columns: 244px minmax(0, 1fr) 236px; }
     .sidebar-head { gap: 6px; padding-inline: 8px; }

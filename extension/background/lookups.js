@@ -1,7 +1,6 @@
-// Looks things up on the web once, and refreshes the activities when the answer arrives.
 import { update } from "./activities.js";
 
-const lookups = new Map(); // key -> { started, done, value }
+const lookups = new Map();
 
 export function lookup(key, load) {
     let entry = lookups.get(key);
@@ -10,7 +9,7 @@ export function lookup(key, load) {
         lookups.set(key, entry);
         load()
             .then(value => { entry.value = value; })
-            .catch(() => setTimeout(() => lookups.delete(key), 60_000)) // try again later
+            .catch(() => setTimeout(() => lookups.delete(key), 60_000))
             .finally(() => {
                 entry.done = true;
                 update();

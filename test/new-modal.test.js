@@ -9,7 +9,6 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const names = games => Object.values(SITES).filter(site => Boolean(site.game) === games).map(site => site.name);
 
-// What the New pop-out's tabs list is decided by `game: true` in SITES.
 describe("New preset pop-out", () => {
     test("Entertainment lists the streaming and video sites", () => {
         assert.deepEqual(names(false), ["YouTube", "Twitch", "Hulu", "Prime Video", "Disney+", "Netflix", "ReANIME"]);

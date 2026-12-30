@@ -1,4 +1,3 @@
-// Form controls shared by the editor and Settings.
 import { h, icon } from "./dom.js";
 import { edited } from "./editor/editor.js";
 
@@ -27,7 +26,6 @@ export function segmented(options, value, onChange) {
     return wrap;
 }
 
-// An on/off switch. `onClick` changes what it stands for, then setSwitch shows it.
 export function switchButton(on, onClick, title) {
     const button = h("button", { type: "button", role: "switch", onClick });
     setSwitch(button, on, title);
@@ -43,7 +41,6 @@ export function setSwitch(button, on, title) {
     }
 }
 
-// A labeled input bound to a preset field. `key` is also the error key from validate().
 export function field(preset, { key, label, placeholder, hint, number, get, set }) {
     const read = get ?? (() => preset[key]);
     const write = set ?? (value => { preset[key] = value; });

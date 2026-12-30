@@ -1,5 +1,3 @@
-/* Site page */
-
 .panels { display: grid; gap: 10px; margin-bottom: 10px; }
 .panels.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .panels .panel { margin: 0; }

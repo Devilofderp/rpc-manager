@@ -1,4 +1,3 @@
-// The Settings popover behind the gear button.
 import { segmented, setSwitch, switchButton } from "./controls.js";
 import { h } from "./dom.js";
 import { setTheme, theme } from "./theme.js";
@@ -39,7 +38,6 @@ export function renderSettings() {
         onInput: () => setTheme({ accent: custom.value })
     });
 
-    // Shown only for the background they belong to.
     const backgroundPicker = h("input", {
         type: "color",
         value: theme.backgroundColor,

@@ -1,7 +1,3 @@
-// Reads the Five Nights at Freddy's games. They have no API, so this checks whether the game
-// is running and reads its memory (only reads it, never changes it) for the screen it's on,
-// the night, the hour and the power. The save file, a small text file the game keeps in
-// AppData, gives the stars, and the night if the memory can't be read.
 import { execFile } from "node:child_process";
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
@@ -12,9 +8,6 @@ const POLL_MS = 5000;
 const SAVES = path.join(process.env.APPDATA ?? "", "MMFApplications");
 const ART = name => `https://raw.githubusercontent.com/Devilofderp/rpc-manager/dev/src/assets/games/${name}`;
 
-// Each game: its program, its save file and what the save says (`level` is the night Continue
-// plays; each star flag is one of the title screen's stars), where each build keeps its runtime,
-// which frames (screens) are which, and its counters' names.
 const GAMES = {
     fnaf1: {
         name: "Five Nights at Freddy's",
@@ -35,7 +28,6 @@ function run(file, args) {
     return new Promise(resolve => execFile(file, args, { windowsHide: true, timeout: 5000 }, (err, stdout) => resolve(err ? "" : stdout)));
 }
 
-// The process ID of each game that's running, from one tasklist call.
 async function runningGames() {
     const out = await run("tasklist", ["/FO", "CSV", "/NH"]);
     const pids = {};
@@ -47,7 +39,6 @@ async function runningGames() {
     return pids;
 }
 
-// When a program started, so the timer counts from when the game was opened.
 async function startTime(pid) {
     const out = await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
         `(Get-Process -Id ${pid}).StartTime.ToUniversalTime().ToString('o')`]);
@@ -55,7 +46,6 @@ async function startTime(pid) {
     return Number.isFinite(time) ? time : Date.now();
 }
 
-// The save file is an ini file: "[freddy]" then lines like "level=3".
 function readSave(name) {
     try {
         const values = {};
@@ -70,8 +60,8 @@ function readSave(name) {
 const hourName = hour => `${hour === 0 ? 12 : hour} AM`;
 
 export class Fnaf extends EventEmitter {
-    current = {};           // game id -> its activity
-    sessions = new Map();   // game id -> { pid, at, memory, night } for the copy that's running
+    current = {};
+    sessions = new Map();
 
     start() {
         this.tick();
@@ -117,7 +107,6 @@ export class Fnaf extends EventEmitter {
         return next;
     }
 
-    // What the game's memory says: the screen it's on and, during a night, the night, hour and power.
     readMemory(game, session) {
         // Right after the game opens its runtime isn't set up yet, so keep trying.
         session.memory ??= Clickteam.attach(session.pid, game.pointers);
@@ -151,7 +140,6 @@ export class Fnaf extends EventEmitter {
         };
 
         const live = this.readMemory(game, session);
-        // The night the save is on, when the game's memory doesn't say (none yet means a first-time player).
         const night = session.night ?? (Number(save.level) >= 1 ? Number(save.level) : null);
         if (!live) {
             if (night) activity.details = game.nightName(night);

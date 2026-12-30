@@ -190,7 +190,7 @@ describe("Extension connection probing", () => {
             fetchImpl: (_url, opts) => {
                 signals.push(opts.signal);
                 call++;
-                if (call === 1) return new Promise(() => {}); // hangs until aborted
+                if (call === 1) return new Promise(() => {});
                 return Promise.resolve({ type: "opaque", status: 0 });
             },
             WebSocketImpl: FakeWebSocket
@@ -207,12 +207,10 @@ describe("Extension connection probing", () => {
             const firstSocket = FakeWebSocket.instances[0];
             assert.equal(firstSocket.readyState, FakeWebSocket.CONNECTING);
 
-            // Reconnect again while firstSocket is still CONNECTING: should not call close() before open.
             conn.reconnect();
             assert.deepEqual(firstSocket.closeCalls, []);
             await waitUntil(() => FakeWebSocket.instances.length === 2, 500);
 
-            // When the superseded socket eventually opens, it is closed cleanly without becoming active.
             firstSocket.open();
             assert.deepEqual(firstSocket.closeCalls, [FakeWebSocket.OPEN]);
             assert.equal(conn.isConnected(), false);
@@ -243,7 +241,6 @@ describe("Bridge server health probe and reconnect integration", () => {
             const otherRes = await fetch(`http://127.0.0.1:${port}/other`);
             assert.equal(otherRes.status, 426);
 
-            // Non-extension WebSocket origin is rejected.
             const rejected = await new Promise(resolve => {
                 const ws = new WsClient(`ws://127.0.0.1:${port}`, { origin: "https://example.com" });
                 ws.once("unexpected-response", (_req, res) => resolve(res.statusCode));
@@ -279,13 +276,11 @@ describe("Bridge server health probe and reconnect integration", () => {
 
         let bridge = null;
         try {
-            // 1. Bridge is stopped: connection retries probes without opening any WebSocket.
             await conn.connect();
             await new Promise(r => setTimeout(r, 120));
             assert.equal(wsConstructed, 0);
             assert.equal(conn.isConnected(), false);
 
-            // 2. Bridge starts: extension detects /health and connects cleanly.
             bridge = new Bridge(manifestPath, port);
             bridge.start();
             await new Promise(resolve => bridge.httpServer.once("listening", resolve));
@@ -294,13 +289,11 @@ describe("Bridge server health probe and reconnect integration", () => {
             assert.equal(wsConstructed, 1);
             assert.equal(bridge.snapshot().outdated, false);
 
-            // 3. Bridge stops (quit / update restart): connection drops cleanly and does not construct new WebSockets.
             bridge.stop();
             await waitUntil(() => !conn.isConnected(), 2000);
             await new Promise(r => setTimeout(r, 120));
             assert.equal(wsConstructed, 1);
 
-            // 4. Bridge restarts: extension reconnects cleanly.
             bridge = new Bridge(manifestPath, port);
             bridge.start();
             await new Promise(resolve => bridge.httpServer.once("listening", resolve));

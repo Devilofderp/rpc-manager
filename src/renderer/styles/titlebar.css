@@ -1,11 +1,8 @@
-/* Title bar */
-
 .titlebar {
     height: var(--titlebar);
     display: flex;
     align-items: center;
     gap: 10px;
-    /* Room for the window buttons, which Windows reports through env(titlebar-area-*). */
     padding: 0 calc(100vw - env(titlebar-area-width, calc(100vw - 138px)) + 12px) 0 16px;
     border-bottom: 1px solid var(--border);
     -webkit-app-region: drag;
@@ -19,7 +16,6 @@
     font: 600 14px/1 var(--font-display);
 }
 
-/* Lines up with the edge of the list below it */
 .search {
     flex: 0 100 390px;  /* gives way before the pills do */
     min-width: 150px;

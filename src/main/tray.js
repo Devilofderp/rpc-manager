@@ -1,4 +1,3 @@
-// The tray icon and its menu.
 import { app, Menu, Tray } from "electron";
 import path from "node:path";
 import { ctx } from "./context.js";

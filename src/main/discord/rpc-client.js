@@ -1,5 +1,3 @@
-// Minimal Discord RPC client over the local named pipe (no dependencies).
-// Frame format: int32 LE opcode, int32 LE payload length, JSON payload.
 import net from "node:net";
 import { randomUUID } from "node:crypto";
 
@@ -7,12 +5,9 @@ const OP = { HANDSHAKE: 0, FRAME: 1, CLOSE: 2, PING: 3, PONG: 4 };
 
 const defaultPipePath = index => `\\\\?\\pipe\\discord-ipc-${index}`;
 
-// Discord normally answers the handshake in well under a second. A pipe that stays silent
-// (Discord still starting, or another program holding the name) must never hang the app.
 const CONNECT_TIMEOUT_MS = 10_000;
 // Discord holds back its replies while a rate limit applies (up to about 30 seconds).
 const REQUEST_TIMEOUT_MS = 90_000;
-// Discord's frames are a few KB. A length beyond this means the stream is damaged.
 const MAX_FRAME_BYTES = 16 * 1024 * 1024;
 
 export class RpcClient {
@@ -25,7 +20,6 @@ export class RpcClient {
         this.buffer = Buffer.alloc(0);
     }
 
-    // Resolves with the READY data ({ user, config, v }).
     connect(index) {
         return new Promise((resolve, reject) => {
             const socket = net.createConnection(this.pipePath(index));
@@ -57,7 +51,6 @@ export class RpcClient {
         this.onReady = this.onFail = null;
     }
 
-    // False when the pipe is already gone, so nothing was sent.
     send(op, payload) {
         if (!this.socket || this.socket.destroyed || !this.socket.writable) return false;
         const json = Buffer.from(JSON.stringify(payload));
@@ -68,8 +61,7 @@ export class RpcClient {
         return true;
     }
 
-    // Where the next frame starts can't be known after a damaged one, so give up on this
-    // connection. Closing it fails whatever is waiting and lets Presence reconnect.
+    // Frame boundaries are lost after corruption, so destroy the socket and let Presence reconnect.
     corrupt(reason) {
         this.buffer = Buffer.alloc(0);
         this.fail(new Error(`Discord sent a damaged message (${reason})`));
@@ -136,7 +128,6 @@ export class RpcClient {
         });
     }
 
-    // Omitting activity clears it.
     setActivity(activity, pid = process.pid) {
         return this.request("SET_ACTIVITY", activity ? { pid, activity } : { pid });
     }

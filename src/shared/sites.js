@@ -1,7 +1,3 @@
-// Sites the browser extension can read, and games the app reads itself (game: true).
-// Each one you add becomes a source in the list; what a site shows is fixed by its
-// script in extension/content/sites/, and a game's by its reader in src/main/games/.
-
 export const SITES = {
     youtube: {
         name: "YouTube",

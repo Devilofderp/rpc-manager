@@ -1,5 +1,3 @@
-/* New preset pop-out */
-
 /* Starts below the title bar: its drag area would swallow clicks on anything over it. */
 .modal-backdrop {
     position: fixed;

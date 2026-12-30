@@ -5,7 +5,6 @@ function el(tag, className, text) {
     return node;
 }
 
-// Drops the connection to the app and makes a fresh one, then shows the result.
 document.getElementById("refresh").addEventListener("click", () => {
     document.getElementById("status").textContent = "Reconnecting…";
     chrome.runtime.sendMessage({ type: "refresh" }, () => setTimeout(showStatus, 1500));
@@ -15,7 +14,6 @@ function showStatus() {
     chrome.runtime.sendMessage({ type: "status" }, render);
 }
 
-// Reloading has to be done from the extensions page; this opens it on this extension.
 document.getElementById("open-extensions").addEventListener("click", () => {
     chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
 });

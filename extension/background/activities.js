@@ -1,4 +1,3 @@
-// Builds each site's activity from what its tab reports, and sends the app any change.
 import { aniList, episodeTitle } from "./anime.js";
 import { send } from "./connection.js";
 import { lookup } from "./lookups.js";
@@ -6,11 +5,11 @@ import { posterFor } from "./posters.js";
 import { dropQuietTabs, pick } from "./tabs.js";
 
 const SITE_IDS = ["youtube", "twitch", "hulu", "primevideo", "disneyplus", "netflix", "reanime"];
-const DRIFT_MS = 3000;      // playback jitter smaller than this doesn't resend the progress bar
-const LOOKUP_WAIT_MS = 3000; // how long a new episode waits for its name and links before showing anyway
+const DRIFT_MS = 3000;
+const LOOKUP_WAIT_MS = 3000;
 const KEEP = Symbol("keep");
 
-let current = {};           // site -> the activity last sent to the app
+let current = {};
 
 export const currentActivities = () => current;
 
@@ -20,7 +19,6 @@ function playbackStamps(player, now) {
     return { start, end: start + player.duration * 1000 };
 }
 
-// A site that knows the real position itself (Hulu, where ads are part of the video).
 function pageStamps(page, pageAt, player, now) {
     if (page.live) return { start: page.streamStart || player.startedAt || now };
     if (!page.position) return playbackStamps(player, now);
@@ -61,7 +59,6 @@ function build(site, now) {
         activity.buttons = info.value?.buttons;
     }
 
-    // No artwork on the page: wait briefly for a poster, then fall back.
     if (page.posterLookup) {
         const { title, kind } = page.posterLookup;
         const poster = lookup(`poster:${kind}:${title}`, () => posterFor(page.posterLookup));
@@ -74,7 +71,6 @@ function build(site, now) {
     return activity;
 }
 
-// Same activity apart from a little playback drift counts as unchanged.
 function same(a, b) {
     if (!a || !b) return !a && !b;
     const strip = x => JSON.stringify({ ...x, timestamps: undefined });

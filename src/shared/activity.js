@@ -1,5 +1,3 @@
-// Shared by the main process (sending to Discord) and the window (preview + validation).
-
 export const TYPES = [
     { value: 0, label: "Playing", verb: "Playing" },
     { value: 2, label: "Listening", verb: "Listening to" },
@@ -16,15 +14,11 @@ export const TIMERS = [
     { value: "progress", label: "Progress" }
 ];
 
-// Where an activity sits on the profile. Newest first is also how Discord lists them.
 export const SLOTS = [
     { value: "auto", label: "Auto (newest)" },
     { value: "lowest", label: "Always lowest" }
 ];
 
-// The order activities show in: the one that started most recently on top, and presets
-// pinned lowest under everything else. `since` says when each one started (preset id ->
-// time); one it doesn't know yet has only just started. Ties keep the order given.
 export function profileOrder(presets, since = {}) {
     const startOf = preset => since[preset.id] ?? Infinity;
     const newestFirst = (a, b) => startOf(a) === startOf(b) ? 0 : startOf(b) - startOf(a);
@@ -34,9 +28,7 @@ export function profileOrder(presets, since = {}) {
 
 export const verbFor = type => TYPES.find(t => t.value === type)?.verb ?? "Playing";
 
-// RPC Manager's own Discord Application. Discord only accepts activities from a real
-// Application, so presets without an App ID of their own use this one. Every activity
-// carries its own name, so this app's name never shows.
+// Built-in Discord Application ID for presets without their own; activity.name overrides its name.
 export const BUILT_IN_APP_ID = "1564851018020425748";
 
 export const appIdOf = preset => preset.appId.trim() || BUILT_IN_APP_ID;
@@ -71,8 +63,6 @@ export function newPreset(fields = {}) {
     };
 }
 
-// A site the browser extension reads (see sites.js). Its content comes from the
-// site; the preset only decides whether it shows.
 export const newSitePreset = (site, label, fields = {}) => newPreset({
     id: `site:${site}`,
     kind: "site",
@@ -85,8 +75,6 @@ export const newSitePreset = (site, label, fields = {}) => newPreset({
 
 const isUrl = value => /^https?:\/\/\S+$/i.test(value);
 
-// Activities from the extension (and the app's own game readers) are cleaned to what
-// Discord accepts, so a long title gets shortened instead of the whole update being rejected.
 export function sanitizeBrowserActivity(raw) {
     if (!raw || typeof raw !== "object") return null;
     const text = (value, max = 128) => {
@@ -134,7 +122,6 @@ export function sanitizeBrowserActivity(raw) {
     return JSON.parse(JSON.stringify(activity));
 }
 
-// Returns { field: message } for every problem Discord would reject.
 export function validate(preset) {
     const errors = {};
     const text = (field, { min = 2, max = 128 } = {}) => {
@@ -148,10 +135,8 @@ export function validate(preset) {
         if (value && !isUrl(value)) errors[field] = "Must be a link starting with https://";
     };
 
-    // The App ID is optional: empty means the built-in app.
     const ownApp = preset.appId.trim();
     if (ownApp && !/^\d{17,20}$/.test(ownApp)) errors.appId = "An Application ID is a long number. Leave it empty to use the built-in one.";
-    // With the built-in app there's no name of yours to fall back on.
     if (preset.kind === "preset" && !ownApp && !preset.name.trim())
         errors.name = "Type the name to show after \"Playing\" or \"Watching\".";
     text("name", { min: 1 });
@@ -162,7 +147,6 @@ export function validate(preset) {
     ["detailsUrl", "stateUrl", "largeUrl", "smallUrl"].forEach(url);
     if (preset.detailsUrl.trim() && !preset.details.trim()) errors.detailsUrl = "Needs a Details line to attach to.";
     if (preset.stateUrl.trim() && !preset.state.trim()) errors.stateUrl = "Needs a State line to attach to.";
-    // A site preset's lines come from the site, so only its Application ID is checked.
     if (preset.kind === "site") return errors;
     if (preset.statusDisplay === "details" && !preset.details.trim()) errors.statusDisplay = "Details is empty, so the member list falls back to the name.";
     if (preset.statusDisplay === "state" && !preset.state.trim()) errors.statusDisplay = "State is empty, so the member list falls back to the name.";
@@ -193,7 +177,6 @@ function startOfToday(now) {
     return date.getTime();
 }
 
-// timing: { activatedAt, loopStart } for this preset, now: current time in ms.
 export function timestampsFor(preset, timing, now) {
     switch (preset.timer) {
         case "activated": return { start: timing.activatedAt };
@@ -203,7 +186,6 @@ export function timestampsFor(preset, timing, now) {
     }
 }
 
-// Builds the activity object sent with SET_ACTIVITY.
 export function buildActivity(preset, timing, now = Date.now()) {
     const activity = { type: preset.type };
     const set = (key, value) => {
@@ -216,7 +198,6 @@ export function buildActivity(preset, timing, now = Date.now()) {
     set("state", preset.state);
     if (activity.details) set("details_url", preset.detailsUrl);
     if (activity.state) set("state_url", preset.stateUrl);
-    // An empty line can't be the summary, so leave Discord on the name.
     if (preset.statusDisplay !== "name" && activity[preset.statusDisplay])
         activity.status_display_type = STATUS_DISPLAY[preset.statusDisplay];
 

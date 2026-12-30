@@ -1,5 +1,4 @@
-// Sends to the window only while it can still hear: during quit the window and its page
-// are torn down while sockets and readers are still reporting their last changes.
+// Guard IPC sends against main-process events firing while the window tears down during quit.
 export function canSend(win) {
     return Boolean(win) && !win.isDestroyed() && !win.webContents.isDestroyed();
 }
@@ -10,8 +9,6 @@ export function safeSend(win, channel, ...args) {
     return true;
 }
 
-// What to do when something the window shows changes: the app's own bookkeeping first,
-// then a message to the window if it is still there.
 export function forwardChanges({ bridge, games, presence }, getWin, { sitesSnapshot, onSites }) {
     const sitesChanged = () => {
         const snapshot = sitesSnapshot();

@@ -1,7 +1,3 @@
-// Why Discord can be open with no connection for this app. Clients that are their own program
-// have no Discord connection of their own, only arRPC: a stand-in that answers the same way,
-// behind a setting. Ones that patch regular Discord (Vencord, Equicord, BetterDiscord) run as
-// Discord.exe and work as is, unless a plugin has turned the connection off.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -40,7 +36,6 @@ export function runningClient() {
             if (client) return resolve(client);
             const discord = DISCORD.find(isRunning);
             if (!discord) return resolve(null);
-            // Also true for a few seconds while Discord starts up, hence "if this stays".
             const fix = noRpcPluginOn() ? "turn off Equicord's NoRPC plugin, then restart it" : "if this stays, quit it from the tray and reopen it";
             resolve({ name: discord.name, fix });
         });
